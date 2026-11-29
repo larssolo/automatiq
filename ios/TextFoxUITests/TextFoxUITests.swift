@@ -165,10 +165,15 @@ final class TextFoxUITests: XCTestCase {
         sleep(1)
         app.buttons["Done"].tap()
         sleep(2)
-        // It sits low on the screen, behind the tab bar; scroll it up first.
-        app.swipeUp()
-        sleep(1)
-        app.buttons["Auto-replies and other triggers"].tap()
+        // It sits low on the screen, behind the tab bar; scroll it up in small steps (a full swipe
+        // can carry it past the top).
+        let more = app.buttons["Auto-replies and other triggers"]
+        for _ in 0..<6 where !(more.isHittable && more.frame.minY > 120 && more.frame.maxY < app.frame.height - 140) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
+            sleep(1)
+        }
+        more.tap()
         XCTAssertTrue(app.staticTexts["Auto-reply"].waitForExistence(timeout: 3))
         shot("33-shortcuts-guide")
         app.buttons["Done"].tap()
