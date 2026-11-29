@@ -218,7 +218,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async
         -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        // The app is open, so it won't be opened again to catch up: log the send now (a moment after
+        // its time), so it waits in Ready to send once the banner is gone.
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1))
+            await AppState.shared.refreshSchedule()
+        }
+        return [.banner, .list, .sound]
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
