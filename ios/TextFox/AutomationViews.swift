@@ -2,7 +2,7 @@ import SwiftUI
 import TextFoxCore
 
 /// The "TextFox Send" shortcut, shared from iCloud. Until it's set, the app shows how to build it.
-let sendShortcutURL: URL? = nil
+let sendShortcutURL: URL? = URL(string: "https://www.icloud.com/shortcuts/bd729f7c85614a4c97a51749ab595421")
 
 /// iOS 27 can start a shortcut when an app's notification arrives, and a shared shortcut brings that
 /// automation along: one shortcut then sends every TextFox text, at any time. Older iPhones need a

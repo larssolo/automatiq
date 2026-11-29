@@ -126,6 +126,10 @@ final class AppState {
             let (text, note) = await AI.text(for: macro, at: at)
             var message = OutgoingMessage(macro: macro, body: text, fireId: fireId)
             message.note = note
+            if note?.hasPrefix("AI ·") == true {
+                message.aiText = text
+                message.review = macro.aiSendMode == .approve
+            }
             if OutgoingMessage.canSend {
                 outgoing = message
             } else {
