@@ -2,7 +2,7 @@ import SwiftUI
 import TextFoxCore
 
 /// The "TextFox Send" shortcut, shared from iCloud. Until it's set, the app shows how to build it.
-let sendShortcutURL: URL? = nil
+let sendShortcutURL: URL? = URL(string: "https://www.icloud.com/shortcuts/bd729f7c85614a4c97a51749ab595421")
 
 /// iOS 27 can start a shortcut when an app's notification arrives, and a shared shortcut brings that
 /// automation along: one shortcut then sends every TextFox text, at any time. Older iPhones need a
@@ -55,9 +55,58 @@ struct AutomationSection: View {
         }
         .buttonStyle(.plain)
         if sendShortcutURL != nil {
-            Hint("In Shortcuts, tap **Add Shortcut**. Then open **TextFox Send** and turn on **Automation** at the top — shared shortcuts arrive with it switched off.")
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Then, in Shortcuts (once):").font(.sans(14, medium: true)).foregroundStyle(Brand.onSurface)
+                ForEach(Array(switchOnSteps.enumerated()), id: \.offset) { i, step in
+                    HStack(alignment: .top, spacing: 8) {
+                        Text("\(i + 1).").font(.mono(13, medium: true)).foregroundStyle(Brand.green)
+                        Text(LocalizedStringKey(step)).font(.sans(13)).foregroundStyle(Brand.mute)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
         }
+        testRow
         Hint("The notification still comes; if Shortcuts can't send, tap it and send as usual.")
+    }
+
+    /// What a shared shortcut needs before it runs by itself: it arrives switched off and asking first.
+    private var switchOnSteps: [String] {
+        [
+            "Tap **Add Shortcut**.",
+            "Touch and hold **TextFox Send** → **Edit**. At the top it says **Automation is turned off**: tap the arrow next to **TextFox** and turn on **Automation**.",
+            "In **Send**, tap the arrow and check that **Show Compose Sheet** is off. Under **ⓘ** → **Privacy**, **Allow Running When Locked** should be on.",
+            "Tap **Test** below. If Shortcuts asks to allow TextFox or Messages, tap **Always Allow**.",
+        ]
+    }
+
+    /// Sends a test notification and shows whether the shortcut started from it without a tap.
+    @ViewBuilder private var testRow: some View {
+        let s = store.settings
+        HStack(spacing: 10) {
+            if let at = s.autoTestAt {
+                let passed = (s.autoTestPassedAt ?? 0) >= at
+                TimelineView(.periodic(from: .now, by: 5)) { ctx in
+                    let waiting = !passed && ctx.date.timeIntervalSince1970 - at < Scheduler.autoTestDelay + 60
+                    Label(passed ? "Test passed — it starts by itself"
+                          : waiting ? "Test running — lock your iPhone and wait…"
+                          : "It didn't start by itself — check step 2",
+                          systemImage: passed ? "checkmark.circle.fill" : waiting ? "hourglass" : "exclamationmark.triangle.fill")
+                        .font(.sans(14)).foregroundStyle(passed ? Brand.green : waiting ? Brand.mute : Brand.amber)
+                }
+            } else {
+                Text("Check that it runs without a tap.").font(.sans(14)).foregroundStyle(Brand.mute)
+            }
+            Spacer()
+            Button("Test") {
+                Task {
+                    await Scheduler.scheduleAutoTest(store)
+                    app.show("Lock your iPhone now — the test comes in 20 seconds")
+                }
+            }
+            .font(.sans(14, medium: true)).foregroundStyle(Brand.green)
+            .accessibilityIdentifier("autoTest")
+        }
     }
 
     /// Before iOS 27: one Time of Day automation per send time.
@@ -141,7 +190,7 @@ struct AutomationSection: View {
             "Add **Get TextFox Message**. Hold it and drag it up between **Repeat** and **End Repeat** — it switches to **Repeat Item**.",
             "Add **Get TextFox Recipients** and drag it inside the repeat too. If **Macro** is empty, tap it and choose **Repeat Item**.",
             "Add **Send Message** and drag it inside, last. Tap **Message** → **TextFox Message**, and **Recipients** → **Recipients**.",
-            "Tap the arrow on Send Message and turn off **Show When Run**. Tap **Done**.",
+            "Tap the arrow on Send and turn off **Show Compose Sheet**. Tap **Done**.",
         ]
     }
 

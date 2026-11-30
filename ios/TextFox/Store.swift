@@ -14,6 +14,8 @@ struct LogEntry: Codable, Identifiable, Hashable {
     var detail: String?
     /// The planned send this entry is about, so tapping Send later updates the same line.
     var fireId: String?
+    /// A waiting text the user edited or took an AI suggestion for: Send uses exactly this text.
+    var reviewed: Bool?
 }
 
 /// App-wide settings that live next to the macros (and travel in the backup's settings map).
@@ -36,6 +38,10 @@ struct AppSettings: Codable, Hashable {
     var lastAutomationRunAt: Double?
     /// The planned send each due macro stands for in a running shortcut, so its log line is the right one.
     var automationClaims: [String: AutomationClaim] = [:]
+    /// Settings → Send automatically → Test: when the test notification was planned, and when the
+    /// shortcut started from it (seconds). Proves the automation starts without a tap.
+    var autoTestAt: Double?
+    var autoTestPassedAt: Double?
 
     init() {}
 
@@ -52,6 +58,8 @@ struct AppSettings: Codable, Hashable {
         notificationAutomationAt = try c.decodeIfPresent(Double.self, forKey: .notificationAutomationAt)
         lastAutomationRunAt = try c.decodeIfPresent(Double.self, forKey: .lastAutomationRunAt)
         automationClaims = try c.decodeIfPresent([String: AutomationClaim].self, forKey: .automationClaims) ?? [:]
+        autoTestAt = try c.decodeIfPresent(Double.self, forKey: .autoTestAt)
+        autoTestPassedAt = try c.decodeIfPresent(Double.self, forKey: .autoTestPassedAt)
     }
 
     /// Shortcuts has sent at least once, by either kind of automation.
@@ -143,6 +151,15 @@ final class MacroStore {
             e.status == .pending && e.fireId != nil && now.timeIntervalSince(e.at) < 7 * 24 * 3600
                 && macro(id: e.macroId)?.actionType == .sms
         }.reversed()
+    }
+
+    /// Keeps an edited (or AI-suggested) waiting text, so the card shows it and Send sends it.
+    func updateWaiting(_ entry: LogEntry, text: String, detail: String?) {
+        guard let i = log.firstIndex(where: { $0.id == entry.id }) else { return }
+        log[i].text = text
+        log[i].detail = detail
+        log[i].reviewed = true
+        save()
     }
 
     /// Insert or replace. A new macro goes to the top of the list (or of its folder).

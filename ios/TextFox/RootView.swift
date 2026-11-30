@@ -49,8 +49,7 @@ struct RootView: View {
         // While the editor is open it shows these itself, on top of it (see `presentsAppSheets`).
         .sheet(isPresented: Binding(get: { app.editor == nil && app.showUnlock }, set: { app.showUnlock = $0 })) { UnlockSheet() }
         .sheet(item: Binding(get: { app.editor == nil ? app.outgoing : nil }, set: { app.outgoing = $0 })) { message in
-            MessageComposer(message: message) { result in app.finishedSending(message, result) }
-                .ignoresSafeArea()
+            SendSheet(message: message)
         }
     }
 }
@@ -157,8 +156,7 @@ private struct AppSheets: ViewModifier {
             }
             .sheet(isPresented: $app.showUnlock) { UnlockSheet() }
             .sheet(item: $app.outgoing) { message in
-                MessageComposer(message: message) { result in app.finishedSending(message, result) }
-                    .ignoresSafeArea()
+                SendSheet(message: message)
             }
     }
 }

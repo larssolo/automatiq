@@ -7,12 +7,16 @@ import TextFoxCore
 struct OutgoingMessage: Identifiable {
     let id = UUID()
     let macro: Macro
-    let body: String
+    var body: String
     let recipients: [String]
     /// The planned send this is for, when it came from a notification.
     var fireId: String? = nil
     /// How the text came about (e.g. "AI · gemini-3.6-flash"), for the log.
     var note: String? = nil
+    /// An AI text the macro wants checked first ("Ask me first"): the review comes before Messages.
+    var review = false
+    /// What the AI wrote, before any edit (a report is about this text).
+    var aiText: String? = nil
 
     /// The macro's message with the variables filled in for [now] (the send time for a notification).
     init(macro: Macro, now: Date = Date(), fireId: String? = nil) {

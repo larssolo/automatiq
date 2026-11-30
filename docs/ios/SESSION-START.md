@@ -2,7 +2,7 @@
 
 Read `docs/ios/PLAN.md` first: it is the plan and the scope.
 
-## State (2026-11-25, night)
+## State (2026-11-25, night — see the handoff below for what changed since)
 
 Milestones 2–7 are built and run in the simulator (see PLAN.md). On PR branch `ios-scheduling`.
 
@@ -19,6 +19,25 @@ Milestones 2–7 are built and run in the simulator (see PLAN.md). On PR branch 
 - `ios/Config/Signing.xcconfig` (not in git) holds the Team ID F545QS7GV6. The signed device build needs a registered iPhone.
 
 **Open / next:** Lars' review of the look (iPhone look vs TextFox look); real-device test of notifications, Shortcuts automations and purchases (TestFlight); a real Gemini call with Lars' key; App Store Connect setup per APP-STORE.md.
+
+## Handoff (2026-11-30, evening) — read this first
+
+**Lars' device:** an iPhone 13 on iOS 27.2.1 (the iPhone 8 note above is out of date). It's on the Mac's cable and in Developer Mode. Install with `bootstrap.sh --device`, then `xcrun devicectl device install app --device 00008110-000C4CA63C3A201E build/DerivedData/Build/Products/Debug-iphoneos/TextFox.app`. Installing over the app keeps its data. Never uninstall it.
+
+**Automatic sending works on the phone.** "TextFox Send" (one shortcut, iOS 27 trigger "When I receive a notification from TextFox") only ran when started by hand because its **Automation switch was off**. Shared shortcuts arrive that way. It was turned on 2026-11-30 and Settings → Send automatically → **Test** passed. Show Compose Sheet was already off; Privacy has Allow Running When Locked plus Always Allow for TextFox and Messages. No real SMS has gone out automatically yet; the first planned send will show it (the log line says "Sent automatically by Shortcuts").
+
+**Self-test (new):** the Test button plans an `autotest:` notification 20 s ahead. `GetDueMacrosIntent` notes `autoTestPassedAt` when one of those is delivered, and sends nothing for it. Apps can't read a shortcut's switches, so this is the only way to tell whether it starts by itself.
+
+**Ready to send card (new):** tapping a waiting text opens `WaitingTextSheet` (ReviewViews.swift). It has an editable text, New AI suggestion (`AI.suggestion`, which works even when the macro's AI is off), Copy, Report, Skip, Save and Send. A saved or AI-picked text is marked `reviewed` on its log line, and Send then sends exactly that text. For AI macros, the first suggestion is fetched when the sheet opens and stored right away, so Gemini quota isn't spent again. UI test: `testWaitingTextCanBeEditedBeforeSending`. Debug link: `textfox://test-waiting/<name>`.
+
+**Driving the real iPhone (remote control):** run `RemoteControlTests/testRemote` on the device with `TEST_RUNNER_REMOTE=phone`. Commands go into the runner's Documents folder over the cable: write `<n> <command>` to `Documents/cmd.txt` with `xcrun devicectl device copy to --device <id> --domain-type appDataContainer --domain-identifier app.kodekid.textfox.uitests.xctrunner`, then read `Documents/out.txt` and `<name>.png` back with `copy from`. Commands are `tree`, `tapxy x,y` (points), `tap <label>`, `press x,y` (opens context menus), `swipeup`/`swipedown`, `shot <name>`, `app <bundle id>` + `activate`, and `quit`. The Wi-Fi variant (`TEST_RUNNER_REMOTE_URL`) didn't reach the Mac. Every command can take up to a minute while the target app "waits to idle". **Never use `drag` to scroll in the Shortcuts editor: it moves actions (undo is bottom-left).** A screenshot whose name was used before can be a stale file from an earlier session, so check the clock in it. Only touch TextFox and its shortcut on Lars' phone.
+
+**Open:**
+1. The iCloud link in `sendShortcutURL` (AutomationViews.swift) is fine: the shortcut matches what's on the phone, and new users still have to switch Automation on, which the in-app checklist explains. Re-share it only if the shortcut changes.
+2. A first real automatic send on the phone, to be confirmed with Lars.
+3. A real Gemini call from the iPhone app (Lars' key, mind the free quota).
+4. App Store Connect setup per APP-STORE.md, then TestFlight.
+5. On port 8765 an old `python -m http.server` from 17 Nov is running (another session's site). It's not ours; leave it.
 
 ## First steps
 

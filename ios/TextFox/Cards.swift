@@ -118,6 +118,8 @@ struct ReadyToSendCard: View {
     let entries: [LogEntry]
     let send: (LogEntry) -> Void
     let skip: (LogEntry) -> Void
+    /// Opens the text to edit it or get a new AI suggestion.
+    let edit: (LogEntry) -> Void
 
     private static let time: DateFormatter = {
         let f = DateFormatter()
@@ -137,7 +139,15 @@ struct ReadyToSendCard: View {
                             Text(Self.time.string(from: e.at)).font(.mono(12)).foregroundStyle(Brand.mute)
                         }
                         Text(e.text).font(.sans(13)).foregroundStyle(Brand.mute).lineLimit(2)
+                        HStack(spacing: 4) { Image(systemName: "pencil"); Text("Edit or new AI text") }
+                            .font(.sans(12, medium: true)).foregroundStyle(Brand.amber).padding(.top, 2)
                     }
+                    .contentShape(Rectangle())
+                    .onTapGesture { edit(e) }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint("Edit the text or get a new AI suggestion")
+                    .accessibilityIdentifier("readyEdit")
                     Spacer(minLength: 0)
                     Button("Skip") { skip(e) }
                         .font(.sans(14)).foregroundStyle(Brand.mute)
