@@ -74,8 +74,8 @@ struct AutomationSection: View {
     private var switchOnSteps: [String] {
         [
             "Tap **Add Shortcut**.",
-            "Touch and hold **TextFox Send** → **Edit**. Tap **ⓘ** next to the TextFox notification at the top and turn on **Automation**. Turn off **Confirm Before Run**, and under **Privacy** turn on **Allow Running When Locked**.",
-            "In **Send Message**, tap the arrow and turn off **Show When Run**, so it sends instead of showing the message. Tap **Done**.",
+            "Touch and hold **TextFox Send** → **Edit**. At the top it says **Automation is turned off**: tap the arrow next to **TextFox** and turn on **Automation**.",
+            "In **Send**, tap the arrow and check that **Show Compose Sheet** is off. Under **ⓘ** → **Privacy**, **Allow Running When Locked** should be on.",
             "Tap **Test** below. If Shortcuts asks to allow TextFox or Messages, tap **Always Allow**.",
         ]
     }
@@ -90,7 +90,7 @@ struct AutomationSection: View {
                     let waiting = !passed && ctx.date.timeIntervalSince1970 - at < Scheduler.autoTestDelay + 60
                     Label(passed ? "Test passed — it starts by itself"
                           : waiting ? "Test running — lock your iPhone and wait…"
-                          : "It didn't start by itself — check steps 2 and 3",
+                          : "It didn't start by itself — check step 2",
                           systemImage: passed ? "checkmark.circle.fill" : waiting ? "hourglass" : "exclamationmark.triangle.fill")
                         .font(.sans(14)).foregroundStyle(passed ? Brand.green : waiting ? Brand.mute : Brand.amber)
                 }
@@ -190,7 +190,7 @@ struct AutomationSection: View {
             "Add **Get TextFox Message**. Hold it and drag it up between **Repeat** and **End Repeat** — it switches to **Repeat Item**.",
             "Add **Get TextFox Recipients** and drag it inside the repeat too. If **Macro** is empty, tap it and choose **Repeat Item**.",
             "Add **Send Message** and drag it inside, last. Tap **Message** → **TextFox Message**, and **Recipients** → **Recipients**.",
-            "Tap the arrow on Send Message and turn off **Show When Run**. Tap **Done**.",
+            "Tap the arrow on Send and turn off **Show Compose Sheet**. Tap **Done**.",
         ]
     }
 
