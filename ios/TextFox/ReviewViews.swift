@@ -208,3 +208,120 @@ enum AIReport {
 private extension String {
     var nonEmpty: String? { isEmpty ? nil : self }
 }
+
+/// A text in Ready to send, opened from the card: edit it, get a new AI suggestion, then save it for
+/// later, send it, or skip it. Send uses exactly the text shown here.
+struct WaitingTextSheet: View {
+    let entry: LogEntry
+    @Environment(MacroStore.self) private var store
+    @Environment(AppState.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @State private var text: String
+    @State private var note: String?
+    @State private var aiText: String?
+    @State private var busy = false
+    @State private var error: String?
+    @State private var reporting = false
+    @State private var copied = false
+
+    init(entry: LogEntry) {
+        self.entry = entry
+        _text = State(initialValue: entry.text)
+        _note = State(initialValue: entry.detail)
+        _aiText = State(initialValue: entry.detail?.hasPrefix("AI ·") == true ? entry.text : nil)
+    }
+
+    private var macro: Macro? { store.macro(id: entry.macroId) }
+    private var empty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let macro {
+                        Text("To " + macro.recipients.map(maskPhone).joined(separator: ", "))
+                            .font(.sans(14)).foregroundStyle(Brand.mute)
+                    }
+                    FieldBox(label: "Message (editable)") {
+                        TextField("", text: $text, axis: .vertical)
+                            .lineLimit(3...10)
+                            .textInputAutocapitalization(.sentences)
+                            .accessibilityIdentifier("waitingText")
+                    }
+                    HStack(spacing: 18) {
+                        Button { suggest() } label: {
+                            Label(busy ? "Writing…" : "New AI suggestion", systemImage: "sparkles")
+                        }
+                        .disabled(busy || macro == nil)
+                        .accessibilityIdentifier("waitingSuggest")
+                        Button {
+                            UIPasteboard.general.string = text
+                            copied = true
+                        } label: { Label(copied ? "Copied" : "Copy", systemImage: "doc.on.doc") }
+                        if aiText != nil {
+                            Button { reporting = true } label: { Label("Report", systemImage: "flag") }
+                        }
+                    }
+                    .font(.sans(14, medium: true)).foregroundStyle(Brand.green)
+                    .buttonStyle(.borderless)
+                    if let error { Label(error, systemImage: "exclamationmark.triangle.fill").font(.sans(13)).foregroundStyle(Brand.amber) }
+                    HStack(spacing: 12) {
+                        Button("Skip") {
+                            dismiss()
+                            app.skip(entry)
+                        }
+                        .font(.sans(16)).foregroundStyle(Brand.mute)
+                        Spacer()
+                        Button("Save") { save(); dismiss() }
+                            .font(.sans(16, medium: true)).foregroundStyle(Brand.green)
+                            .disabled(empty || busy)
+                        Button {
+                            let saved = save()
+                            dismiss()
+                            if let saved { Task { try? await Task.sleep(for: .milliseconds(450)); app.send(saved) } }
+                        } label: {
+                            Text("Send").font(.sans(16, medium: true)).foregroundStyle(.black)
+                                .padding(.horizontal, 28).frame(minHeight: 48).background(Capsule().fill(Brand.green))
+                        }
+                        .disabled(empty || busy)
+                        .accessibilityIdentifier("waitingSend")
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 6)
+                }
+                .padding(18)
+            }
+            .background(Brand.sheet)
+            .navigationTitle(entry.macroName).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .sheet(isPresented: $reporting) { AIReportView(aiText: aiText ?? text, model: note) }
+            .task {
+                // A macro with AI variation would get an AI text on Send anyway: show it here first.
+                if entry.reviewed != true, let macro, macro.aiReplyEnabled, AI.ready { suggest(keep: true) }
+            }
+        }
+    }
+
+    /// [keep]: the first suggestion is stored right away, so reopening the text doesn't ask Gemini again.
+    private func suggest(keep: Bool = false) {
+        guard let macro else { return }
+        busy = true; error = nil
+        Task {
+            let (new, n) = await AI.suggestion(for: macro, at: entry.at)
+            if let new {
+                text = new; aiText = new; note = n; copied = false
+                if keep { save() }
+            } else { error = n }
+            busy = false
+        }
+    }
+
+    /// Stores the text in the waiting line; it's then what the card shows and what Send sends.
+    @discardableResult
+    private func save() -> LogEntry? {
+        let edited = aiText.map { $0 != text } ?? (text != entry.text)
+        let detail = aiText == nil ? (edited ? "Edited" : entry.detail) : (edited ? "\(note ?? "AI") · edited" : note)
+        store.updateWaiting(entry, text: text, detail: detail)
+        return store.log.first { $0.id == entry.id }
+    }
+}

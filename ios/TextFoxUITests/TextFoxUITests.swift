@@ -220,6 +220,30 @@ final class TextFoxUITests: XCTestCase {
         shot("41-notification-logged")
     }
 
+    func testWaitingTextCanBeEditedBeforeSending() {
+        XCTAssertTrue(app.staticTexts["Good morning, Mom"].waitForExistence(timeout: 5))
+        app.terminate()
+        app.launchArguments = ["-paywall", "NO", "-skipIntro", "YES", "-open", "textfox://test-waiting/Running late"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["1 text ready to send"].waitForExistence(timeout: 5))
+        app.descendants(matching: .any)["readyEdit"].firstMatch.tap()
+        let field = app.textFields["waitingText"].exists ? app.textFields["waitingText"] : app.textViews["waitingText"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        shot("45-waiting-edit")
+        // No Gemini key in the simulator: asking for a suggestion says how to turn AI on.
+        app.buttons["waitingSuggest"].tap()
+        XCTAssertTrue(app.staticTexts["Add your Gemini key in Settings → AI to get suggestions"].waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText(" Edited here.")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Edited here.")).firstMatch.waitForExistence(timeout: 5))
+        shot("46-waiting-saved")
+        // Send uses exactly that text; the simulator can't send, so it's logged as failed with it.
+        app.buttons["readySend"].firstMatch.tap()
+        app.buttons["Log"].tap()
+        XCTAssertTrue(app.staticTexts["FAILED · Running late"].waitForExistence(timeout: 5))
+    }
+
     func testPaywallAsksToStartTheTrial() {
         app.terminate()
         app.launchArguments = ["-resetData", "YES", "-paywall", "YES", "-skipIntro", "YES"]

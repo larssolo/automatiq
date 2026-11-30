@@ -55,9 +55,58 @@ struct AutomationSection: View {
         }
         .buttonStyle(.plain)
         if sendShortcutURL != nil {
-            Hint("In Shortcuts, tap **Add Shortcut**. Then open **TextFox Send** and turn on **Automation** at the top — shared shortcuts arrive with it switched off.")
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Then, in Shortcuts (once):").font(.sans(14, medium: true)).foregroundStyle(Brand.onSurface)
+                ForEach(Array(switchOnSteps.enumerated()), id: \.offset) { i, step in
+                    HStack(alignment: .top, spacing: 8) {
+                        Text("\(i + 1).").font(.mono(13, medium: true)).foregroundStyle(Brand.green)
+                        Text(LocalizedStringKey(step)).font(.sans(13)).foregroundStyle(Brand.mute)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
         }
+        testRow
         Hint("The notification still comes; if Shortcuts can't send, tap it and send as usual.")
+    }
+
+    /// What a shared shortcut needs before it runs by itself: it arrives switched off and asking first.
+    private var switchOnSteps: [String] {
+        [
+            "Tap **Add Shortcut**.",
+            "Touch and hold **TextFox Send** → **Edit**. Tap **ⓘ** next to the TextFox notification at the top and turn on **Automation**. Turn off **Confirm Before Run**, and under **Privacy** turn on **Allow Running When Locked**.",
+            "In **Send Message**, tap the arrow and turn off **Show When Run**, so it sends instead of showing the message. Tap **Done**.",
+            "Tap **Test** below. If Shortcuts asks to allow TextFox or Messages, tap **Always Allow**.",
+        ]
+    }
+
+    /// Sends a test notification and shows whether the shortcut started from it without a tap.
+    @ViewBuilder private var testRow: some View {
+        let s = store.settings
+        HStack(spacing: 10) {
+            if let at = s.autoTestAt {
+                let passed = (s.autoTestPassedAt ?? 0) >= at
+                TimelineView(.periodic(from: .now, by: 5)) { ctx in
+                    let waiting = !passed && ctx.date.timeIntervalSince1970 - at < Scheduler.autoTestDelay + 60
+                    Label(passed ? "Test passed — it starts by itself"
+                          : waiting ? "Test running — lock your iPhone and wait…"
+                          : "It didn't start by itself — check steps 2 and 3",
+                          systemImage: passed ? "checkmark.circle.fill" : waiting ? "hourglass" : "exclamationmark.triangle.fill")
+                        .font(.sans(14)).foregroundStyle(passed ? Brand.green : waiting ? Brand.mute : Brand.amber)
+                }
+            } else {
+                Text("Check that it runs without a tap.").font(.sans(14)).foregroundStyle(Brand.mute)
+            }
+            Spacer()
+            Button("Test") {
+                Task {
+                    await Scheduler.scheduleAutoTest(store)
+                    app.show("Lock your iPhone now — the test comes in 20 seconds")
+                }
+            }
+            .font(.sans(14, medium: true)).foregroundStyle(Brand.green)
+            .accessibilityIdentifier("autoTest")
+        }
     }
 
     /// Before iOS 27: one Time of Day automation per send time.

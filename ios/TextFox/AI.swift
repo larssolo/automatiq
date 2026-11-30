@@ -51,6 +51,22 @@ enum AI {
         }
     }
 
+    /// A fresh AI suggestion for a waiting text, also for a macro without AI variation switched on.
+    /// Nil text with a note when AI can't write one.
+    static func suggestion(for macro: Macro, at: Date) async -> (text: String?, note: String) {
+        guard ready else {
+            return (nil, GeminiKey.value.isEmpty ? "Add your Gemini key in Settings → AI to get suggestions"
+                                                 : "Agree to AI in Settings → AI to get suggestions")
+        }
+        let fixed = expandTemplate(macro.messageBody, now: at, macroName: macro.name, locale: Locale(identifier: "en_GB"))
+        do {
+            let r = try await client.vary(fixed, instruction: macro.aiReplyInstruction)
+            return (r.text, "AI · \(r.model)")
+        } catch {
+            return (nil, "AI failed: \(error.localizedDescription)")
+        }
+    }
+
     /// The reply to an incoming text: written by Gemini for AI auto-replies, else the macro's text.
     static func reply(for macro: Macro, sender: String, incoming: String) async -> (text: String, note: String?) {
         let fixed = expandTemplate(macro.messageBody, now: Date(), macroName: macro.name, sender: sender, locale: Locale(identifier: "en_GB"))

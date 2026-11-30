@@ -71,6 +71,14 @@ final class AppState {
             m.enabled = true
             store.upsert(m)
             show("Automation test at \(m.scheduledTime ?? "")")
+        case "test-waiting":
+            // A text that came due ten minutes ago and waits in Ready to send.
+            if let m = store.macros.first(where: { $0.id == rest || $0.name.caseInsensitiveCompare(rest) == .orderedSame }) {
+                let at = Date().addingTimeInterval(-600)
+                store.record(m, status: .pending, text: expandTemplate(m.messageBody, now: at, macroName: m.name, locale: Locale(identifier: "en_GB")),
+                             detail: "Waiting for you — tap the notification to send", at: at, fireId: PlannedFire(macroId: m.id, at: at).id)
+                updateBadge()
+            }
         case "widget-preview": showWidgetPreview = true
         case "unlock": showUnlock = true
         case "test-tap", "test-skip":
@@ -145,7 +153,18 @@ final class AppState {
     func send(_ waiting: LogEntry) {
         guard let macro = store.macro(id: waiting.macroId) else { return }
         guard Purchases.shared.access.canRun else { showUnlock = true; return }
-        compose(macro, at: waiting.at, fireId: waiting.fireId)
+        guard waiting.reviewed == true else { compose(macro, at: waiting.at, fireId: waiting.fireId); return }
+        // Edited or picked in the card: this exact text goes to Messages, no new AI text or review.
+        var message = OutgoingMessage(macro: macro, body: waiting.text, fireId: waiting.fireId)
+        let d = waiting.detail ?? ""
+        message.note = d.hasPrefix("AI") || d.hasPrefix("Edited") ? d : nil
+        if OutgoingMessage.canSend {
+            outgoing = message
+        } else {
+            store.record(macro, status: .failed, text: waiting.text, detail: "This device can't send text messages",
+                         at: waiting.at, fireId: waiting.fireId)
+            show("This device can't send texts — logged the message instead")
+        }
     }
 
     func skip(_ waiting: LogEntry) {

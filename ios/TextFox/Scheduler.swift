@@ -97,6 +97,25 @@ enum Scheduler {
         return .plain
     }
 
+    static let autoTestPrefix = "autotest:"
+    static let autoTestDelay: TimeInterval = 20
+
+    /// A test notification in a few seconds. If the TextFox Send automation is on and needs no tap, it
+    /// starts the shortcut, which notes that it ran (and sends nothing for the test).
+    static func scheduleAutoTest(_ store: MacroStore) async {
+        let content = UNMutableNotificationContent()
+        content.title = "TextFox test"
+        content.body = "Checking that Shortcuts starts TextFox Send by itself. Nothing is sent."
+        content.sound = .default
+        content.interruptionLevel = .timeSensitive
+        let now = Date()
+        let request = UNNotificationRequest(identifier: autoTestPrefix + "\(Int(now.timeIntervalSince1970))", content: content,
+                                            trigger: UNTimeIntervalNotificationTrigger(timeInterval: autoTestDelay, repeats: false))
+        try? await UNUserNotificationCenter.current().add(request)
+        store.settings.autoTestAt = now.timeIntervalSince1970
+        store.settings.autoTestPassedAt = nil
+    }
+
     #if DEBUG
     /// A send notification for [macro] in a few seconds, for checking the whole path in the simulator.
     static func testFire(_ macro: Macro, in seconds: TimeInterval = 3) async {

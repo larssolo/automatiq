@@ -55,6 +55,12 @@ struct GetDueMacrosIntent: AppIntent {
         let recent = await center.deliveredNotifications().filter {
             now.timeIntervalSince($0.date) < 120 && ($0.request.identifier.hasPrefix("fire:") || $0.request.identifier.hasPrefix("loc:"))
         }
+        // Settings' test notification started this run: the automation works without a tap. Nothing is sent for it.
+        let tests = await center.deliveredNotifications().filter { $0.request.identifier.hasPrefix(Scheduler.autoTestPrefix) }
+        if !tests.isEmpty {
+            store.settings.autoTestPassedAt = now.timeIntervalSince1970
+            center.removeDeliveredNotifications(withIdentifiers: tests.map(\.request.identifier))
+        }
         if !recent.isEmpty {
             store.settings.notificationAutomationAt = now.timeIntervalSince1970
         } else if let t = automationTime(at: now, among: automationTimes(store.macros)) {
