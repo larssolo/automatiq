@@ -20,7 +20,6 @@ struct MacroListView: View {
     @State private var folderName = ""
     @State private var deleteFolder: Folder?
     @State private var moveTarget: Macro?
-    @State private var editingWaiting: LogEntry?
     @FocusState private var searchFocused: Bool
 
     enum FolderPrompt: Identifiable {
@@ -40,7 +39,7 @@ struct MacroListView: View {
             content
         }
         .overlay(alignment: .bottom) { if !reordering { addButton.padding(.bottom, 14) } }
-        .sheet(item: $editingWaiting) { entry in WaitingTextSheet(entry: entry) }
+        .sheet(item: Binding(get: { app.waiting }, set: { app.waiting = $0 })) { entry in WaitingTextSheet(entry: entry) }
         .sheet(item: Binding(get: { app.editor }, set: { app.editor = $0 })) { target in
             MacroEditorView(target: target)
         }
@@ -170,7 +169,7 @@ struct MacroListView: View {
             List {
                 let waiting = store.readyToSend()
                 if !waiting.isEmpty && !reordering {
-                    ReadyToSendCard(entries: waiting, send: app.send, skip: app.skip, edit: { editingWaiting = $0 }).rowStyle()
+                    ReadyToSendCard(entries: waiting, send: app.send, skip: app.skip, edit: { app.waiting = $0 }).rowStyle()
                 }
                 ForEach(store.rows) { row in
                     switch row {

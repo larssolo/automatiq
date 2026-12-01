@@ -3,6 +3,11 @@ import TextFoxCore
 
 /// The "TextFox Send" shortcut, shared from iCloud. Until it's set, the app shows how to build it.
 let sendShortcutURL: URL? = URL(string: "https://www.icloud.com/shortcuts/bd729f7c85614a4c97a51749ab595421")
+/// The other shared shortcuts, each with its automation (switched off until the user turns it on).
+let autoReplyShortcutURL: URL? = URL(string: "https://www.icloud.com/shortcuts/4d8bf58d478a482b8f7e7e9e5b96c3b0")
+let chargerShortcutURL: URL? = URL(string: "https://www.icloud.com/shortcuts/cc5a2c14a59a47328dc61c4569930419")
+let wifiShortcutURL: URL? = URL(string: "https://www.icloud.com/shortcuts/456fba812edb494ebf51002ea7d0cfb9")
+let bluetoothShortcutURL: URL? = URL(string: "https://www.icloud.com/shortcuts/19a5eb9fc5674e5e920599b091ac37eb")
 
 /// iOS 27 can start a shortcut when an app's notification arrives, and a shared shortcut brings that
 /// automation along: one shortcut then sends every TextFox text, at any time. Older iPhones need a
@@ -19,7 +24,7 @@ struct AutomationSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if supportsNotificationAutomation { oneSwitch } else { perTime }
-            OutlineButton(title: "Auto-replies and other triggers", color: Brand.green) { sheet = .guide }
+            OutlineButton(title: "Auto-replies, charging, Wi-Fi and Bluetooth", color: Brand.green) { sheet = .guide }
         }
         .onChange(of: app.automationSetup) { _, open in
             if open { app.automationSetup = false; startSetup() }
@@ -41,43 +46,49 @@ struct AutomationSection: View {
 
     /// iOS 27: one shortcut that starts itself on every TextFox notification.
     @ViewBuilder private var oneSwitch: some View {
-        Hint("iPhone only lets the Shortcuts app send texts by itself. Add the TextFox Send shortcut once and every TextFox text goes out on time with no tap — scheduled ones and places.")
+        Text("Apple doesn't let apps send texts by themselves — but the Shortcuts app can. TextFox writes the text, Shortcuts sends it. Set it up once, in three steps:")
+            .font(.sans(14)).foregroundStyle(Brand.onSurface).fixedSize(horizontal: false, vertical: true)
+        FilmButton(film: .sendAutomatically)
+        let tested = (store.settings.autoTestPassedAt ?? 0) >= (store.settings.autoTestAt ?? .infinity)
+        let works = store.settings.notificationAutomationAt != nil || tested
+        setupStep(1, done: works, title: "Get the shortcut",
+                  detail: "Opens Shortcuts. Tap **Add Shortcut**.") {
+            Button(action: startSetup) {
+                Label("Get TextFox Send", systemImage: "plus.circle.fill")
+                    .font(.sans(15, medium: true)).foregroundStyle(.black)
+                    .frame(maxWidth: .infinity, minHeight: 44).background(Capsule().fill(Brand.green))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("getSend")
+        }
+        setupStep(2, done: works, title: "Switch it on",
+                  detail: "In Shortcuts, open **Automation** (in the Library). Find **When I get a notification from TextFox** and turn its switch on. Shared shortcuts always arrive switched off.") {
+            EmptyView()
+        }
+        setupStep(3, done: tested, title: "Test it",
+                  detail: "Tap **Test** and lock your iPhone. If Shortcuts asks about TextFox or Messages, tap **Always Allow**.") {
+            testRow
+        }
         HStack(spacing: 10) {
-            let works = store.settings.notificationAutomationAt != nil
             Image(systemName: works ? "checkmark.circle.fill" : "circle.dashed").foregroundStyle(works ? Brand.green : Brand.mute)
-            Text(works ? "Working — last sent \(formatNextFire(Date(timeIntervalSince1970: store.settings.notificationAutomationAt!)))" : "Not set up yet")
+            Text(store.settings.notificationAutomationAt.map { "Working — last sent \(formatNextFire(Date(timeIntervalSince1970: $0)))" }
+                 ?? (works ? "Working — ready for your next text" : "Not set up yet"))
                 .font(.sans(15)).foregroundStyle(Brand.onSurface)
         }
-        Button(action: startSetup) {
-            Label(sendShortcutURL == nil ? "Set up TextFox Send" : "Add the TextFox Send shortcut", systemImage: "bolt.badge.automatic.fill")
-                .font(.sans(16, medium: true)).foregroundStyle(.black)
-                .frame(maxWidth: .infinity, minHeight: 50).background(Capsule().fill(Brand.green))
-        }
-        .buttonStyle(.plain)
-        if sendShortcutURL != nil {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Then, in Shortcuts (once):").font(.sans(14, medium: true)).foregroundStyle(Brand.onSurface)
-                ForEach(Array(switchOnSteps.enumerated()), id: \.offset) { i, step in
-                    HStack(alignment: .top, spacing: 8) {
-                        Text("\(i + 1).").font(.mono(13, medium: true)).foregroundStyle(Brand.green)
-                        Text(LocalizedStringKey(step)).font(.sans(13)).foregroundStyle(Brand.mute)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-        }
-        testRow
-        Hint("The notification still comes; if Shortcuts can't send, tap it and send as usual.")
+        Hint("You still get a notification for each text. If Shortcuts couldn't send it, tap the notification to read, edit and send it yourself.")
     }
 
-    /// What a shared shortcut needs before it runs by itself: it arrives switched off and asking first.
-    private var switchOnSteps: [String] {
-        [
-            "Tap **Add Shortcut**.",
-            "Touch and hold **TextFox Send** → **Edit**. At the top it says **Automation is turned off**: tap the arrow next to **TextFox** and turn on **Automation**.",
-            "In **Send**, tap the arrow and check that **Show Compose Sheet** is off. Under **ⓘ** → **Privacy**, **Allow Running When Locked** should be on.",
-            "Tap **Test** below. If Shortcuts asks to allow TextFox or Messages, tap **Always Allow**.",
-        ]
+    /// A numbered set-up step with its own control under the text.
+    private func setupStep(_ n: Int, done: Bool, title: String, detail: String, @ViewBuilder control: () -> some View) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            number(n, done: done)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(.sans(15, medium: true)).foregroundStyle(Brand.onSurface)
+                Text(LocalizedStringKey(detail)).font(.sans(13)).foregroundStyle(Brand.mute)
+                    .fixedSize(horizontal: false, vertical: true)
+                control()
+            }
+        }
     }
 
     /// Sends a test notification and shows whether the shortcut started from it without a tap.
@@ -90,12 +101,12 @@ struct AutomationSection: View {
                     let waiting = !passed && ctx.date.timeIntervalSince1970 - at < Scheduler.autoTestDelay + 60
                     Label(passed ? "Test passed — it starts by itself"
                           : waiting ? "Test running — lock your iPhone and wait…"
-                          : "It didn't start by itself — check step 2",
+                          : "It didn't start by itself — check the switch in step 2",
                           systemImage: passed ? "checkmark.circle.fill" : waiting ? "hourglass" : "exclamationmark.triangle.fill")
                         .font(.sans(14)).foregroundStyle(passed ? Brand.green : waiting ? Brand.mute : Brand.amber)
                 }
             } else {
-                Text("Check that it runs without a tap.").font(.sans(14)).foregroundStyle(Brand.mute)
+                Text("Not tested yet").font(.sans(14)).foregroundStyle(Brand.mute)
             }
             Spacer()
             Button("Test") {

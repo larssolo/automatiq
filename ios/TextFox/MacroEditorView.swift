@@ -201,6 +201,7 @@ struct MacroEditorView: View {
             case .manual: Hint("Runs only when you start it — from the list, the widget or Shortcuts.")
             case .incoming: replyFields
             case .location: locationFields
+            case .charging, .wifi, .bluetooth: stateFields
             default:
                 Hint("\(d.triggerType.label) macros run on Android only. On iPhone, build them with a Shortcuts automation, or pick another trigger.")
                     .foregroundStyle(Brand.amber)
@@ -351,6 +352,27 @@ struct MacroEditorView: View {
         FieldBox(label: "Contains (optional — blank = any text)") {
             TextField("", text: $d.matchKeyword, prompt: Text("e.g. where are you").foregroundStyle(Brand.mute.opacity(0.6)))
         }
+    }
+
+    /// Charging, Wi-Fi and Bluetooth: connect or disconnect, and for the last two which network or device.
+    @ViewBuilder private var stateFields: some View {
+        let kind = d.triggerType
+        Segmented(options: kind == .charging ? [(true, "When plugged in"), (false, "When unplugged")]
+                                             : [(true, "On connect"), (false, "On disconnect")],
+                  selected: $d.triggerOnConnect, accent: accent)
+        if kind != .charging {
+            FieldBox(label: kind == .wifi ? "Network (optional — blank = any)" : "Device (optional — blank = any)") {
+                TextField("", text: Binding(get: { d.triggerTargetLabel },
+                                            set: { d.triggerTargetLabel = $0; d.triggerTarget = $0 }),
+                          prompt: Text(kind == .wifi ? "e.g. Home" : "e.g. My Car").foregroundStyle(Brand.mute.opacity(0.6)))
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("stateTarget")
+            }
+        }
+        Hint(kind == .bluetooth
+             ? "Runs through the TextFox Bluetooth shortcut. iPhone apps can see Bluetooth audio — car kits, headphones and speakers — so write the name as it shows in Settings → Bluetooth."
+             : "Runs through the TextFox \(kind == .wifi ? "Wi-Fi" : "Charger") shortcut — get it once and it covers every \(kind.label.lowercased()) macro.")
+        Button("Get the shortcut") { guide = true }.font(.sans(14, medium: true)).foregroundStyle(Brand.green)
     }
 
     @ViewBuilder private var locationFields: some View {

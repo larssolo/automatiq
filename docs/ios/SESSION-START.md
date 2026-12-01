@@ -20,7 +20,18 @@ Milestones 2–7 are built and run in the simulator (see PLAN.md). On PR branch 
 
 **Open / next:** Lars' review of the look (iPhone look vs TextFox look); real-device test of notifications, Shortcuts automations and purchases (TestFlight); a real Gemini call with Lars' key; App Store Connect setup per APP-STORE.md.
 
-## Handoff (2026-11-30, evening) — read this first
+## Handoff (2026-12-01, night) — read this first
+
+**Shared shortcuts for every trigger.** Besides TextFox Send there are now four shared iCloud shortcuts, each carrying its own iOS 27 automation (links in `AutomationViews.swift`): **TextFox Auto-Reply** (message trigger; iPhone requires a Sender or Message-contains filter, so the user picks the sender after adding it), **TextFox Charger** (power connects or disconnects), **TextFox Wi-Fi** (any network, joins or leaves; passes the network name from Get Network Details) and **TextFox Bluetooth** (any device). All four are installed and switched on on Lars' iPhone; the Auto-Reply's message trigger is still unconfigured there ("Finish Setting Up").
+- New intent `GetTriggerMacrosIntent` ("Get TextFox Trigger Macros", kind charger/wifi/bluetooth). TextFox compares what's connected now ("power", the network name, Bluetooth *audio* devices from AVAudioSession's route) with the last run (`settings.stateSeen`) and returns the macros that fire; reminders and webhooks run inside the intent. Logic and tests: TextFoxCore `StateTriggers.swift`.
+- Charging, Wi-Fi and Bluetooth are now iPhone triggers in the editor (connect/disconnect, optional network/device name). Missed call stays Android-only.
+- `scripts/make-shortcut.py <out> send|autoreply|charger|wifi|bluetooth` writes each shortcut with its trigger; sign with `shortcuts sign -m people-who-know-me` (the "anyone" mode hangs), import on the phone via the debug link `textfox://share-file/<file in Documents>` → Shortcuts, then Share → Copy iCloud Link. Read the copied link with `textfox://save-clipboard` (a Paste button; writes Documents/clip.txt). The shared links are the source of truth: the auto-reply's Sender/Content tokens were fixed by hand in the editor before sharing.
+- **Send automatically** is now three numbered steps (Get, Switch it on in Shortcuts → Automation, Test). The guide sheet is "Auto-replies, charging, Wi-Fi and Bluetooth" with a Get button per shortcut.
+- **Notification tap = edit first** (like Android): tapping a send notification (or its new Edit action) opens the waiting-text card; Send still goes straight to Messages.
+- **How-to films** in the app (TextFox/Films, "Watch how" buttons): built by `docs/ios/films/make-films.sh` from `shots/` and `<film>.json` with `scripts/film-frame.swift` + ffmpeg. Phone shots were cropped so Lars' device name isn't shown. Sim shots come from `testFilmShots` (TEST_RUNNER_FILM_SHOTS=1, TEST_RUNNER_SHOT_DIR=…).
+- The Mac's disk was nearly full (about 1 GB free); a clean-up of old Claude temp folders, node_modules/build folders in Documents/Claude Work and two stale automatiq copies freed 2.8 GB. The iOS simulators take 14 GB.
+
+## Handoff (2026-11-30, evening)
 
 **Lars' device:** an iPhone 13 on iOS 27.2.1 (the iPhone 8 note above is out of date). It's on the Mac's cable and in Developer Mode. Install with `bootstrap.sh --device`, then `xcrun devicectl device install app --device 00008110-000C4CA63C3A201E build/DerivedData/Build/Products/Debug-iphoneos/TextFox.app`. Installing over the app keeps its data. Never uninstall it.
 

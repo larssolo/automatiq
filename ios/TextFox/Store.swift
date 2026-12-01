@@ -42,6 +42,11 @@ struct AppSettings: Codable, Hashable {
     /// shortcut started from it (seconds). Proves the automation starts without a tap.
     var autoTestAt: Double?
     var autoTestPassedAt: Double?
+    /// Charging, Wi-Fi and Bluetooth shortcuts: what was connected the last time each ran ("power",
+    /// network names, device names), so the next run can tell what changed.
+    var stateSeen: [String: [String]] = [:]
+    /// When each of those shortcuts last ran (seconds), to show that it's set up.
+    var stateRunAt: [String: Double] = [:]
 
     init() {}
 
@@ -60,6 +65,8 @@ struct AppSettings: Codable, Hashable {
         automationClaims = try c.decodeIfPresent([String: AutomationClaim].self, forKey: .automationClaims) ?? [:]
         autoTestAt = try c.decodeIfPresent(Double.self, forKey: .autoTestAt)
         autoTestPassedAt = try c.decodeIfPresent(Double.self, forKey: .autoTestPassedAt)
+        stateSeen = try c.decodeIfPresent([String: [String]].self, forKey: .stateSeen) ?? [:]
+        stateRunAt = try c.decodeIfPresent([String: Double].self, forKey: .stateRunAt) ?? [:]
     }
 
     /// Shortcuts has sent at least once, by either kind of automation.

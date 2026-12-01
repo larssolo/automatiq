@@ -6,13 +6,14 @@ import UIKit
 import UserNotifications
 
 /// Turns the scheduled macros into local notifications. iOS doesn't let an app send a text in the
-/// background, so at the send time TextFox shows a notification; tapping Send opens the finished
-/// message (fully automatic sending goes through a Shortcuts automation, milestone 4).
+/// background, so at the send time TextFox shows a notification; tapping it opens the text to read
+/// and edit, and Send opens the finished message (fully automatic sending goes through a Shortcuts automation, milestone 4).
 @MainActor
 enum Scheduler {
     static let category = "TEXTFOX_FIRE"
     static let sendAction = "SEND"
     static let skipAction = "SKIP"
+    static let editAction = "EDIT"
 
     static let refreshTask = "app.kodekid.textfox.refresh"
 
@@ -32,8 +33,10 @@ enum Scheduler {
 
     static func registerCategories() {
         let send = UNNotificationAction(identifier: sendAction, title: "Send", options: [.foreground])
+        let edit = UNNotificationAction(identifier: editAction, title: "Edit", options: [.foreground],
+                                        icon: UNNotificationActionIcon(systemImageName: "pencil"))
         let skip = UNNotificationAction(identifier: skipAction, title: "Skip", options: [.destructive])
-        let fire = UNNotificationCategory(identifier: category, actions: [send, skip], intentIdentifiers: [])
+        let fire = UNNotificationCategory(identifier: category, actions: [send, edit, skip], intentIdentifiers: [])
         UNUserNotificationCenter.current().setNotificationCategories([fire])
     }
 

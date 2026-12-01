@@ -36,10 +36,14 @@ final class AppState {
     var showUnlock = false
     /// Debug: shows the widget's small and medium looks in a sheet.
     var showWidgetPreview = false
+    /// Debug: a Paste button that saves the copied text to Documents/clip.txt (no paste prompt).
+    var showPasteSaver = false
     /// The open macro editor, if any (set by the list, the + button and textfox:// links).
     var editor: EditorTarget?
     /// Settings → Send automatically opens its set-up (from the editor's nudge after saving a text).
     var automationSetup = false
+    /// The open waiting-text card (from the Ready to send list or a tap on a send notification).
+    var waiting: LogEntry?
 
     init(store: MacroStore) { self.store = store }
 
@@ -79,13 +83,31 @@ final class AppState {
                              detail: "Waiting for you — tap the notification to send", at: at, fireId: PlannedFire(macroId: m.id, at: at).id)
                 updateBadge()
             }
+        case "save-clipboard":
+            // The copied text (e.g. a shortcut's iCloud link) into Documents/clip.txt, to read over the cable.
+            showPasteSaver = true
+        case "share-file":
+            // A file copied into the app's Documents over the cable (e.g. a signed .shortcut), handed to
+            // the share sheet so Shortcuts can import it.
+            let file = URL.documentsDirectory.appendingPathComponent(rest)
+            if FileManager.default.fileExists(atPath: file.path),
+               let root = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first?.rootViewController {
+                var top = root
+                while let p = top.presentedViewController { top = p }
+                top.present(UIActivityViewController(activityItems: [file], applicationActivities: nil), animated: true)
+            } else { show("No file \(rest)") }
         case "widget-preview": showWidgetPreview = true
         case "unlock": showUnlock = true
-        case "test-tap", "test-skip":
-            // What a tap on Send (or Skip) in a notification does, without the lock screen.
+        case "test-tap", "test-skip", "test-open":
+            // What a tap on Send (or Skip, or the notification itself) does, without the lock screen.
             if let m = store.macros.first(where: { $0.id == rest || $0.name.caseInsensitiveCompare(rest) == .orderedSame }) {
                 let at = m.nextFire() ?? Date()
-                handle(NotificationTap(action: url.host() == "test-tap" ? Scheduler.sendAction : Scheduler.skipAction,
+                let action = switch url.host() {
+                case "test-tap": Scheduler.sendAction
+                case "test-skip": Scheduler.skipAction
+                default: UNNotificationDefaultActionIdentifier
+                }
+                handle(NotificationTap(action: action,
                                        fireId: PlannedFire(macroId: m.id, at: at).id, macroId: m.id, at: at))
             }
         #endif
@@ -211,7 +233,9 @@ final class AppState {
         updateBadge()
     }
 
-    /// A tap on a send notification: Send opens the finished message, Skip logs it as skipped.
+    /// A tap on a send notification. Tapping the notification itself (or Edit) opens the waiting text
+    /// in its card, to read, edit or swap for a new AI suggestion first; Send goes straight to Messages
+    /// and Skip logs it as skipped.
     func handle(_ tap: NotificationTap) {
         guard let id = tap.macroId, let macro = store.macro(id: id) else { return }
         let at = tap.at ?? Date()
@@ -221,6 +245,7 @@ final class AppState {
         switch tap.action {
         case Scheduler.skipAction:
             store.record(macro, status: .failed, text: text, detail: "Skipped", at: at, fireId: fireId)
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [tap.fireId])
             updateBadge()
         case UNNotificationDismissActionIdentifier:
             break
@@ -229,7 +254,22 @@ final class AppState {
             guard Purchases.shared.access.canRun else { showUnlock = true; return }
             switch macro.actionType {
             case .sms:
-                compose(macro, at: at, fireId: fireId)
+                // The waiting line the card edits; an edit saved earlier is kept.
+                if !store.log.contains(where: { $0.fireId == fireId }) {
+                    store.record(macro, status: .pending, text: text, detail: "Waiting for you — tap the notification to send",
+                                 at: at, fireId: fireId)
+                    updateBadge()
+                }
+                guard let entry = store.log.first(where: { $0.fireId == fireId }), entry.status == .pending else {
+                    show("Already sent — \(macro.name)"); return
+                }
+                if tap.action == Scheduler.sendAction {
+                    send(entry)
+                } else {
+                    editor = nil
+                    outgoing = nil
+                    waiting = entry
+                }
             case .webhook: Task { await callWebhook(macro) }
             default: break
             }
@@ -240,7 +280,7 @@ final class AppState {
         if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
     }
 
-    private func remind(_ macro: Macro) async {
+    func remind(_ macro: Macro) async {
         let center = UNUserNotificationCenter.current()
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard granted else { show("Allow notifications in Settings to get reminders"); return }
@@ -255,7 +295,7 @@ final class AppState {
         show("Reminder on its way — \(macro.name)")
     }
 
-    private func callWebhook(_ macro: Macro) async {
+    func callWebhook(_ macro: Macro) async {
         guard let s = macro.webhookUrl, let url = URL(string: s), url.scheme?.hasPrefix("http") == true else {
             show("Add a webhook URL first"); return
         }

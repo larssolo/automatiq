@@ -45,6 +45,16 @@ struct RootView: View {
         #endif
         #if DEBUG
         .sheet(isPresented: $app.showWidgetPreview) { WidgetPreviewSheet() }
+        #if DEBUG
+        .sheet(isPresented: $app.showPasteSaver) {
+            PasteButton(payloadType: String.self) { texts in
+                try? (texts.first ?? "").write(to: URL.documentsDirectory.appendingPathComponent("clip.txt"), atomically: true, encoding: .utf8)
+                app.showPasteSaver = false
+            }
+            .accessibilityIdentifier("debugPaste")
+            .presentationDetents([.height(160)])
+        }
+        #endif
         #endif
         // While the editor is open it shows these itself, on top of it (see `presentsAppSheets`).
         .sheet(isPresented: Binding(get: { app.editor == nil && app.showUnlock }, set: { app.showUnlock = $0 })) { UnlockSheet() }

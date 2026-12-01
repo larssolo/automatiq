@@ -452,3 +452,39 @@ func at(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int = 0) -> Date {
         #expect(automationTime(at: at(2026, 11, 26, 23, 50), among: ["00:05"], timeZone: cph) == "00:05")
     }
 }
+
+@Suite struct StateTriggerTests {
+    func macro(_ t: TriggerType, connect: Bool = true, name: String? = nil) -> Macro {
+        var m = Macro(name: "\(t)", triggerType: t, recipients: ["+4512345678"], messageBody: "Hi")
+        m.triggerOnConnect = connect
+        m.triggerTargetLabel = name
+        return m
+    }
+
+    @Test func chargingPlugAndUnplug() {
+        let plug = macro(.charging), unplug = macro(.charging, connect: false)
+        #expect(macrosFiring([plug, unplug], trigger: .charging, change: StateChange(was: [], now: ["power"])).map(\.id) == [plug.id])
+        #expect(macrosFiring([plug, unplug], trigger: .charging, change: StateChange(was: ["power"], now: [])).map(\.id) == [unplug.id])
+        // Nothing remembered yet and unplugged: the shortcut ran because something changed, so it was an unplug.
+        #expect(macrosFiring([plug, unplug], trigger: .charging, change: StateChange(was: nil, now: [])).map(\.id) == [unplug.id])
+        #expect(macrosFiring([plug, unplug], trigger: .charging, change: StateChange(was: ["power"], now: ["power"])).isEmpty)
+    }
+
+    @Test func wifiByNameOrAny() {
+        let home = macro(.wifi, name: "Home"), any = macro(.wifi), leftHome = macro(.wifi, connect: false, name: "home")
+        let joined = macrosFiring([home, any, leftHome], trigger: .wifi, change: StateChange(was: ["Work"], now: ["HOME"]))
+        #expect(Set(joined.map(\.id)) == [home.id, any.id])
+        let left = macrosFiring([home, any, leftHome], trigger: .wifi, change: StateChange(was: ["Home"], now: []))
+        #expect(left.map(\.id) == [leftHome.id])
+    }
+
+    @Test func bluetoothAndAndroidTargets() {
+        var car = macro(.bluetooth, name: nil)
+        car.triggerTarget = "Car Audio"   // an Android macro without a label
+        let other = macro(.wifi)
+        #expect(macrosFiring([car, other], trigger: .bluetooth, change: StateChange(was: [], now: ["car audio", "AirPods"])).map(\.id) == [car.id])
+        #expect(macrosFiring([car], trigger: .bluetooth, change: StateChange(was: [], now: ["AirPods"])).isEmpty)
+        var off = car; off.enabled = false
+        #expect(macrosFiring([off], trigger: .bluetooth, change: StateChange(was: [], now: ["Car Audio"])).isEmpty)
+    }
+}

@@ -11,8 +11,9 @@ struct ShortcutsGuideView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("iPhone doesn't let apps send texts by themselves. TextFox reminds you with a notification — one tap on Send and it's gone. To send with no tap at all, let the Shortcuts app do the sending.")
+                    Text("Each kind of trigger has its own ready-made shortcut. Get it once, switch it on, and it covers every macro of that kind.")
                         .font(.sans(15)).foregroundStyle(Brand.onSurface)
+                    FilmButton(film: .otherTriggers)
 
                     if supportsNotificationAutomation {
                         guide(title: "Scheduled and place macros", icon: "clock", steps: [
@@ -27,19 +28,30 @@ struct ShortcutsGuideView: View {
                         ], highlight: focus == .scheduled)
                     }
 
-                    guide(title: "Auto-reply", icon: "arrowshape.turn.up.left.fill", steps: [
-                        "Open **Shortcuts** → **Automation** → **+** → **Message**.",
-                        "Set **Sender** (or leave it as anyone) and, if you like, **Message Contains**. Pick **Run Immediately**.",
-                        "Add **Get TextFox Auto-Reply**. Set **Sender** to **Shortcut Input › Sender** and **Message** to **Shortcut Input › Content**.",
-                        "Add **If** → **TextFox Auto-Reply** **has any value**.",
-                        "Inside the If, add **Send Message** with **TextFox Auto-Reply** to **Shortcut Input › Sender**. Turn off **Show When Run**.",
+                    shared(title: "Auto-reply", icon: "arrowshape.turn.up.left.fill", url: autoReplyShortcutURL, steps: [
+                        "Tap **Get** and **Add Shortcut**.",
+                        "Under **Automation**, tap **Message** (Finish Setting Up) and choose the **Sender** — or switch it to **Message contains** a word. iPhone needs one of them. Then turn the switch on.",
+                        "It answers with your auto-reply macros, AI replies and quiet hours included.",
+                    ], fallback: [
+                        "Open **Shortcuts** → **Automation** → **+** → **Message**, set **Sender** or **Message Contains**.",
+                        "Add **Get TextFox Auto-Reply** with **Sender** and **Message** from **Shortcut Input**.",
+                        "Add **If** **TextFox Auto-Reply** **has any value** → **Send Message** to the **Sender**.",
                     ], highlight: focus == .incoming)
 
-                    guide(title: "Charging, Wi-Fi, Bluetooth, arriving", icon: "bolt.badge.automatic", steps: [
-                        "Make a **Manual** macro in TextFox with the message.",
-                        "In **Shortcuts** → **Automation** → **+**, pick **Charger**, **Wi-Fi**, **Bluetooth** or **Arrive**.",
-                        "Add **Get TextFox Message**, **Get TextFox Recipients** and **Send Message** as for a scheduled macro.",
-                    ], highlight: false)
+                    shared(title: "Charging", icon: "battery.100percent.bolt", url: chargerShortcutURL, steps: [
+                        "Tap **Get** and **Add Shortcut**, then turn its switch on under **Automation**.",
+                        "Make macros with **When: Charging** — plugged in or unplugged. One shortcut covers them all.",
+                    ], fallback: nil, highlight: focus == .charging)
+
+                    shared(title: "Wi-Fi", icon: "wifi", url: wifiShortcutURL, steps: [
+                        "Tap **Get** and **Add Shortcut**, then turn its switch on under **Automation**.",
+                        "Make macros with **When: Wi-Fi** and the network's name, or leave it blank for any. It runs on every network you join or leave.",
+                    ], fallback: nil, highlight: focus == .wifi)
+
+                    shared(title: "Bluetooth", icon: "antenna.radiowaves.left.and.right", url: bluetoothShortcutURL, steps: [
+                        "Tap **Get** and **Add Shortcut**, then turn its switch on under **Automation**.",
+                        "Make macros with **When: Bluetooth** and the device's name as it shows in Settings → Bluetooth. TextFox sees audio devices — car kits, headphones and speakers.",
+                    ], fallback: nil, highlight: focus == .bluetooth)
 
                     Text("TextFox logs every message it hands to Shortcuts, so the Log shows what went out.")
                         .font(.sans(13)).foregroundStyle(Brand.mute)
@@ -56,6 +68,23 @@ struct ShortcutsGuideView: View {
             .navigationTitle("Send automatically")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+
+    /// A shared shortcut: Get adds it (automation included); the steps say what's left to switch on.
+    /// Until the link exists, the hand-made steps (or the plain steps) are shown instead.
+    @ViewBuilder
+    private func shared(title: String, icon: String, url: URL?, steps: [String], fallback: [String]?, highlight: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            guide(title: title, icon: icon, steps: url == nil ? (fallback ?? steps) : steps, highlight: highlight)
+            if let url {
+                Button { UIApplication.shared.open(url) } label: {
+                    Label("Get TextFox \(title == "Auto-reply" ? "Auto-Reply" : title == "Charging" ? "Charger" : title)", systemImage: "plus.circle.fill")
+                        .font(.sans(15, medium: true)).foregroundStyle(.black)
+                        .frame(maxWidth: .infinity, minHeight: 44).background(Capsule().fill(Brand.green))
+                }
+                .accessibilityIdentifier("get-\(title)")
+            }
         }
     }
 
