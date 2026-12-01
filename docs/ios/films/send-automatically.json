@@ -1,0 +1,8 @@
+[
+ {"image": "shots/s-settings-send.jpg", "title": "Send texts by themselves", "caption": "Apple lets only the Shortcuts app send texts with no tap. TextFox writes the text, Shortcuts sends it. Three steps, once.", "crop": [0, 440, 1206, 1620]},
+ {"image": "shots/s-settings-send.jpg", "step": "1 of 3", "title": "Get the shortcut", "caption": "In TextFox, go to Settings → Send automatically and tap Get TextFox Send.", "crop": [0, 440, 1206, 1620], "ring": [198, 1000, 907, 124]},
+ {"image": "shots/p-send-import.jpg", "step": "1 of 3", "title": "Add it", "caption": "Shortcuts opens. Tap Add Shortcut.", "ring": [73, 2278, 1024, 146]},
+ {"image": "shots/p-rows.jpg", "step": "2 of 3", "title": "Switch it on", "caption": "In Shortcuts, open Automation and turn on “When I get a notification from TextFox”. Shared shortcuts always arrive switched off.", "crop": [0, 380, 1170, 400], "ring": [840, 530, 215, 100]},
+ {"image": "shots/s-settings-send.jpg", "step": "3 of 3", "title": "Test it", "caption": "Back in TextFox, tap Test and lock your iPhone. If Shortcuts asks about TextFox or Messages, tap Always Allow.", "crop": [0, 440, 1206, 1620], "ring": [990, 1650, 140, 90]},
+ {"image": "shots/s-edit-card.jpg", "title": "Done — texts go out on time", "caption": "If one couldn't be sent, its notification stays. Tap it to read, edit or get a new AI suggestion, then send.", "crop": [0, 150, 1206, 1100]}
+]

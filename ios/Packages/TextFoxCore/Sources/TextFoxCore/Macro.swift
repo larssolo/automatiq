@@ -7,9 +7,9 @@ public enum TriggerType: String, Codable, Sendable, CaseIterable {
     case scheduled = "SCHEDULED", manual = "MANUAL", incoming = "INCOMING", location = "LOCATION"
     case charging = "CHARGING", bluetooth = "BLUETOOTH", wifi = "WIFI", missedCall = "MISSED_CALL"
 
-    /// What the iPhone version can run. Missed calls, charging, Bluetooth and Wi-Fi have no app hook on
-    /// iOS (Wi-Fi and charging only through Shortcuts automations, see docs/ios/PLAN.md).
-    public var supportedOnIOS: Bool { [.scheduled, .manual, .incoming, .location].contains(self) }
+    /// What the iPhone version can run. Charging, Wi-Fi and Bluetooth go through shared Shortcuts
+    /// automations (see StateTriggers.swift); missed calls have no hook at all on iOS.
+    public var supportedOnIOS: Bool { self != .missedCall }
 }
 
 public enum MacroStatus: String, Codable, Sendable { case success = "SUCCESS", failed = "FAILED", pending = "PENDING" }

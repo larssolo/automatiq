@@ -1,0 +1,9 @@
+[
+ {"image": "shots/s-settings-more.jpg", "title": "Auto-replies, charging, Wi-Fi and Bluetooth", "caption": "Each trigger has a ready-made shortcut. In Settings → Send automatically, tap this button.", "crop": [0, 80, 1206, 1150], "ring": [101, 985, 1004, 131]},
+ {"image": "shots/s-guide-2.jpg", "step": "1 of 3", "title": "Get the shortcut", "caption": "Tap Get for the trigger you want — here, charging.", "crop": [0, 300, 1206, 1900], "ring": [56, 611, 1094, 127]},
+ {"image": "shots/p-charger-import.jpg", "step": "1 of 3", "title": "Add it", "caption": "Shortcuts opens. Tap Add Shortcut.", "ring": [73, 2278, 1024, 146]},
+ {"image": "shots/p-rows.jpg", "step": "2 of 3", "title": "Switch it on", "caption": "In Shortcuts → Automation, turn its switch on. Charging, Wi-Fi and Bluetooth work for any device or network.", "crop": [0, 0, 1170, 380], "ring": [840, 110, 215, 100]},
+ {"image": "shots/s-editor-charging.jpg", "step": "3 of 3", "title": "Make the macro", "caption": "New macro → When: Charging, Wi-Fi or Bluetooth. Pick connect or disconnect, and for Wi-Fi or Bluetooth a name — or leave it blank for any.", "crop": [0, 900, 1206, 1050], "ring": [60, 1290, 1080, 160]},
+ {"image": "shots/p-finish-message.jpg", "title": "Auto-reply: pick who it answers", "caption": "iPhone needs a sender (or a word) for message automations. Under Automation → Finish Setting Up, tap Message…", "ring": [47, 129, 1076, 351]},
+ {"image": "shots/p-reply-trigger.jpg", "title": "…and choose the Sender", "caption": "Tap Sender and pick the person, or change it to Message contains a word. Then turn the switch on.", "crop": [0, 760, 1170, 700], "ring": [400, 1190, 250, 100]}
+]

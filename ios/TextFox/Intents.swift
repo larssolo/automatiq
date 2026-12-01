@@ -1,5 +1,7 @@
 import AppIntents
+import AVFoundation
 import Foundation
+import UIKit
 import TextFoxCore
 import UserNotifications
 
@@ -132,6 +134,82 @@ struct AutoReplyIntent: AppIntent {
         store.record(m, status: .success, text: text,
                      detail: ["Reply to \(maskPhone(sender)) handed to Shortcuts", note].compactMap { $0 }.joined(separator: " · "))
         return .result(value: text)
+    }
+}
+
+/// Which shared shortcut is asking: they start on plugging in, on Wi-Fi and on Bluetooth changes.
+enum StateTriggerKind: String, AppEnum {
+    case charger, wifi, bluetooth
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Trigger"
+    static let caseDisplayRepresentations: [StateTriggerKind: DisplayRepresentation] = [
+        .charger: "Charger", .wifi: "Wi-Fi", .bluetooth: "Bluetooth",
+    ]
+
+    var triggerType: TriggerType {
+        switch self {
+        case .charger: .charging
+        case .wifi: .wifi
+        case .bluetooth: .bluetooth
+        }
+    }
+}
+
+/// "Get TextFox Trigger Macros": the texts to send now that the charger, Wi-Fi or a Bluetooth device
+/// changed. TextFox compares what's connected with the last run, so one shortcut per kind covers every
+/// macro. Reminders and webhooks run right here; the texts come back for Send Message.
+struct GetTriggerMacrosIntent: AppIntent {
+    static let title: LocalizedStringResource = "Get TextFox Trigger Macros"
+    static let description = IntentDescription("Gives the TextFox texts to send now that the charger, Wi-Fi or a Bluetooth device connected or disconnected. For Wi-Fi, pass the network name from Get Network Details. Repeat with each: get its message and recipients and send it.")
+
+    @Parameter(title: "Trigger") var kind: StateTriggerKind
+    @Parameter(title: "Network", default: "") var network: String
+
+    static var parameterSummary: some ParameterSummary {
+        Switch(\.$kind) {
+            Case(.wifi) { Summary("Get the TextFox \(\.$kind) macros for \(\.$network)") }
+            DefaultCase { Summary("Get the TextFox \(\.$kind) macros") }
+        }
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<[MacroEntity]> {
+        let store = MacroStore.shared
+        guard Purchases.shared.access.canRun else { throw IntentError.locked }
+        let now = Self.connected(kind, network: network)
+        let was = store.settings.stateSeen[kind.rawValue].map(Set.init)
+        store.settings.stateSeen[kind.rawValue] = now.sorted()
+        store.settings.stateRunAt[kind.rawValue] = Date().timeIntervalSince1970
+        let firing = macrosFiring(store.macros, trigger: kind.triggerType, change: StateChange(was: was, now: now))
+        var texts: [MacroEntity] = []
+        for m in firing {
+            switch m.actionType {
+            case .sms where !m.recipients.isEmpty: texts.append(MacroEntity(m))
+            case .reminder: await AppState.shared.remind(m)
+            case .webhook: await AppState.shared.callWebhook(m)
+            default: store.record(m, status: .failed, text: m.messageBody, detail: "iPhone apps can't do this")
+            }
+        }
+        return .result(value: texts)
+    }
+
+    /// What's connected now: "power" while charging, the Wi-Fi network, the Bluetooth audio devices.
+    @MainActor
+    static func connected(_ kind: StateTriggerKind, network: String) -> Set<String> {
+        switch kind {
+        case .charger:
+            UIDevice.current.isBatteryMonitoringEnabled = true
+            let state = UIDevice.current.batteryState
+            return state == .charging || state == .full ? ["power"] : []
+        case .wifi:
+            let name = network.trimmingCharacters(in: .whitespacesAndNewlines)
+            return name.isEmpty ? [] : [name]
+        case .bluetooth:
+            // Apps can only see Bluetooth audio: car kits, headphones and speakers.
+            let wireless: Set<AVAudioSession.Port> = [.bluetoothA2DP, .bluetoothHFP, .bluetoothLE, .carAudio]
+            let route = AVAudioSession.sharedInstance().currentRoute
+            return Set((route.outputs + route.inputs).filter { wireless.contains($0.portType) }.map(\.portName))
+        }
     }
 }
 

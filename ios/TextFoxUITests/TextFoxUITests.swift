@@ -20,6 +20,9 @@ final class TextFoxUITests: XCTestCase {
         if allow.waitForExistence(timeout: 3) { allow.tap() }
     }
 
+    /// iOS 27 shows Send automatically as three steps (get, switch on, test).
+    private var supportsThreeSteps: Bool { ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 }
+
     private func shot(_ name: String) {
         let png = XCUIScreen.main.screenshot().pngRepresentation
         let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
@@ -157,17 +160,14 @@ final class TextFoxUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Quiet hours"].waitForExistence(timeout: 2))
         shot("31-settings")
         // Send automatically: the set-up steps (iOS 27: one shortcut; older: plus one automation per time).
-        let setup = app.buttons.matching(NSPredicate(format: "label == 'Set up TextFox Send' OR label == 'How'")).firstMatch
+        // (Get opens the shared iCloud link, which leaves the app, so it's only checked here.)
+        let setup = app.buttons.matching(NSPredicate(format: "identifier == 'getSend' OR label == 'Get'")).firstMatch
         XCTAssertTrue(setup.waitForExistence(timeout: 3))
-        setup.tap()
-        XCTAssertTrue(app.staticTexts["TextFox Send"].waitForExistence(timeout: 3))
+        if supportsThreeSteps { XCTAssertTrue(app.staticTexts["Switch it on"].exists) }
         shot("32-shortcut-steps")
-        sleep(1)
-        app.buttons["Done"].tap()
-        sleep(2)
         // It sits low on the screen, behind the tab bar; scroll it up in small steps (a full swipe
         // can carry it past the top).
-        let more = app.buttons["Auto-replies and other triggers"]
+        let more = app.buttons["Auto-replies, charging, Wi-Fi and Bluetooth"]
         for _ in 0..<6 where !(more.isHittable && more.frame.minY > 120 && more.frame.maxY < app.frame.height - 140) {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
                 .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
@@ -244,6 +244,69 @@ final class TextFoxUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["FAILED · Running late"].waitForExistence(timeout: 5))
     }
 
+    func testTappingTheNotificationOpensTheTextToEdit() {
+        XCTAssertTrue(app.staticTexts["Good morning, Mom"].waitForExistence(timeout: 5))
+        app.terminate()
+        app.launchArguments = ["-paywall", "NO", "-skipIntro", "YES", "-open", "textfox://test-open/Running late"]
+        app.launch()
+        // Like Android: the tap shows the text first, to edit, ask for a new suggestion, skip or send.
+        let field = app.textFields["waitingText"].exists ? app.textFields["waitingText"] : app.textViews["waitingText"]
+        XCTAssertTrue(field.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["waitingSend"].exists)
+        shot("44-notification-opens-edit")
+        field.tap()
+        field.typeText(" From the notification.")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["1 text ready to send"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "From the notification.")).firstMatch.exists)
+    }
+
+    /// Screens for the how-to films in docs/ios/films (runs only with TEST_RUNNER_FILM_SHOTS=1).
+    func testFilmShots() throws {
+        guard ProcessInfo.processInfo.environment["FILM_SHOTS"] != nil else { throw XCTSkip("Set TEST_RUNNER_FILM_SHOTS=1") }
+        XCTAssertTrue(app.staticTexts["Good morning, Mom"].waitForExistence(timeout: 5))
+        func scrollTo(_ e: XCUIElement) {
+            for _ in 0..<10 where !(e.exists && e.isHittable && e.frame.minY > 140 && e.frame.maxY < app.frame.height - 160) {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+                sleep(1)
+            }
+        }
+        app.buttons["Settings"].tap()
+        let get = app.buttons["getSend"]
+        scrollTo(get)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)))
+        sleep(1)
+        shot("s-settings-send")
+        let more = app.buttons["Auto-replies, charging, Wi-Fi and Bluetooth"]
+        scrollTo(more)
+        shot("s-settings-more")
+        more.tap()
+        XCTAssertTrue(app.staticTexts["Auto-reply"].waitForExistence(timeout: 3))
+        sleep(1)
+        shot("s-guide-1")
+        app.swipeUp(); sleep(1)
+        shot("s-guide-2")
+        app.buttons["Done"].tap()
+        sleep(1)
+        app.terminate()
+        app.launchArguments = ["-paywall", "NO", "-skipIntro", "YES", "-open", "textfox://new"]
+        app.launch()
+        let charging = app.descendants(matching: .any)["Charging"].firstMatch
+        XCTAssertTrue(charging.waitForExistence(timeout: 5))
+        charging.tap()
+        sleep(1)
+        scrollTo(app.descendants(matching: .any)["stateTarget"].exists ? app.buttons["Get the shortcut"] : app.buttons["Get the shortcut"])
+        shot("s-editor-charging")
+        app.terminate()
+        app.launchArguments = ["-paywall", "NO", "-skipIntro", "YES", "-open", "textfox://test-open/Running late"]
+        app.launch()
+        XCTAssertTrue(app.buttons["waitingSend"].waitForExistence(timeout: 8))
+        sleep(1)
+        shot("s-edit-card")
+    }
+
     func testPaywallAsksToStartTheTrial() {
         app.terminate()
         app.launchArguments = ["-resetData", "YES", "-paywall", "YES", "-skipIntro", "YES"]
@@ -301,8 +364,8 @@ final class TextFoxUITests: XCTestCase {
         app.terminate()
         app.launchArguments = ["-paywall", "NO", "-skipIntro", "YES", "-open", "textfox://settings"]
         app.launch()
-        XCTAssertTrue(app.buttons["Auto-replies and other triggers"].waitForExistence(timeout: 5))
-        app.buttons["Auto-replies and other triggers"].tap()
+        XCTAssertTrue(app.buttons["Auto-replies, charging, Wi-Fi and Bluetooth"].waitForExistence(timeout: 5))
+        app.buttons["Auto-replies, charging, Wi-Fi and Bluetooth"].tap()
         sleep(1)
         shot("5-shortcuts")
     }
