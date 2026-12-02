@@ -31,6 +31,7 @@ struct ShortcutsGuideView: View {
                     shared(title: "Auto-reply", icon: "arrowshape.turn.up.left.fill", url: autoReplyShortcutURL, steps: [
                         "Tap **Get** and **Add Shortcut**.",
                         "Under **Automation**, tap **Message** (Finish Setting Up) and choose the **Sender** — or switch it to **Message contains** a word. iPhone needs one of them. Then turn the switch on.",
+                        "Tap the shortcut once in Shortcuts and tap **Allow** when asked, so it can run by itself.",
                         "It answers with your auto-reply macros, AI replies and quiet hours included.",
                     ], fallback: [
                         "Open **Shortcuts** → **Automation** → **+** → **Message**, set **Sender** or **Message Contains**.",
@@ -40,16 +41,19 @@ struct ShortcutsGuideView: View {
 
                     shared(title: "Charging", icon: "battery.100percent.bolt", url: chargerShortcutURL, steps: [
                         "Tap **Get** and **Add Shortcut**, then turn its switch on under **Automation**.",
+                        "Tap the shortcut once in Shortcuts and tap **Allow** (or **Always Allow**). iPhone asks only the first time — until then it can't run by itself.",
                         "Make macros with **When: Charging** — plugged in or unplugged. One shortcut covers them all.",
                     ], fallback: nil, highlight: focus == .charging)
 
                     shared(title: "Wi-Fi", icon: "wifi", url: wifiShortcutURL, steps: [
                         "Tap **Get** and **Add Shortcut**, then turn its switch on under **Automation**.",
+                        "Tap the shortcut once in Shortcuts and tap **Allow** (or **Always Allow**). iPhone asks only the first time — until then it can't run by itself.",
                         "Make macros with **When: Wi-Fi** and the network's name, or leave it blank for any. It runs on every network you join or leave.",
                     ], fallback: nil, highlight: focus == .wifi)
 
                     shared(title: "Bluetooth", icon: "antenna.radiowaves.left.and.right", url: bluetoothShortcutURL, steps: [
                         "Tap **Get** and **Add Shortcut**, then turn its switch on under **Automation**.",
+                        "Tap the shortcut once in Shortcuts and tap **Allow** (or **Always Allow**). iPhone asks only the first time — until then it can't run by itself.",
                         "Make macros with **When: Bluetooth** and the device's name as it shows in Settings → Bluetooth. TextFox sees audio devices — car kits, headphones and speakers.",
                     ], fallback: nil, highlight: focus == .bluetooth)
 

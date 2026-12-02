@@ -181,6 +181,13 @@ struct GetTriggerMacrosIntent: AppIntent {
         store.settings.stateSeen[kind.rawValue] = now.sorted()
         store.settings.stateRunAt[kind.rawValue] = Date().timeIntervalSince1970
         let firing = macrosFiring(store.macros, trigger: kind.triggerType, change: StateChange(was: was, now: now))
+        #if DEBUG
+        // Fejlsøgning: what this run saw, in Documents/trigger-debug.txt (read over the cable).
+        let line = "\(Date()) kind=\(kind.rawValue) network='\(network)' now=\(now.sorted()) was=\(was.map { $0.sorted().description } ?? "nil") macros=\(store.macros.filter { $0.triggerType == kind.triggerType }.map { "\($0.name)/\($0.enabled)/\($0.triggerOnConnect)" }) firing=\(firing.map(\.name)) battery=\(UIDevice.current.batteryState.rawValue)\n"
+        let file = URL.documentsDirectory.appendingPathComponent("trigger-debug.txt")
+        if let h = try? FileHandle(forWritingTo: file) { h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close() }
+        else { try? line.write(to: file, atomically: true, encoding: .utf8) }
+        #endif
         var texts: [MacroEntity] = []
         for m in firing {
             switch m.actionType {

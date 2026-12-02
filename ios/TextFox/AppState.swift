@@ -83,6 +83,10 @@ final class AppState {
                              detail: "Waiting for you — tap the notification to send", at: at, fireId: PlannedFire(macroId: m.id, at: at).id)
                 updateBadge()
             }
+        case "reset-trigger-state":
+            // Forget what the charger, Wi-Fi and Bluetooth shortcuts saw last, so their next run counts as a change.
+            store.settings.stateSeen = [:]
+            show("Trigger state cleared")
         case "save-clipboard":
             // The copied text (e.g. a shortcut's iCloud link) into Documents/clip.txt, to read over the cable.
             showPasteSaver = true
