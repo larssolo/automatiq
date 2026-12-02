@@ -34,6 +34,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.vibeactions.ui.common.SmsDisclosureDialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -273,7 +274,7 @@ fun rememberSetupController(): SetupController {
         launch(open)
     }
 
-    launch = { step ->
+    fun request(step: SetupStep) {
         stuck.value = null
         awaiting = step.id
         if (step.permissions.isNotEmpty()) {
@@ -283,6 +284,19 @@ fun rememberSetupController(): SetupController {
             if (!ok) openAppInfo()
             toast(step.howTo)
         }
+    }
+
+    // Play's prominent-disclosure rule: SMS access is explained in the app first, and Android's own
+    // dialog only follows the user's "Continue".
+    var disclosure by remember { mutableStateOf<SetupStep?>(null) }
+    launch = { step ->
+        if (step.id == "sms") disclosure = step else request(step)
+    }
+    disclosure?.let { step ->
+        SmsDisclosureDialog(
+            onContinue = { disclosure = null; request(step) },
+            onDecline = { disclosure = null; running.value = false }
+        )
     }
 
     fun settle(id: String) {
