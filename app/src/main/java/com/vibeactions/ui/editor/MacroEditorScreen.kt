@@ -57,6 +57,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.vibeactions.BuildConfig
+import com.vibeactions.ui.common.CallLogDisclosureDialog
 import com.vibeactions.ui.common.ReportAiButton
 import com.vibeactions.ui.common.rememberAiConsentGate
 import com.vibeactions.util.AiReportSource
@@ -171,13 +172,25 @@ fun MacroEditorScreen(
     ) { }
     // Missed-call macros need call-state access, and READ_CALL_LOG for the caller's number
     // (without it Android redacts the number and there is no one to text back).
+    // Play's prominent-disclosure rule: the call-log request is explained in the app first, and
+    // Android's own dialog only follows the user's "Continue".
+    var missingCallPerms by remember { mutableStateOf<List<String>>(emptyList()) }
     LaunchedEffect(s.triggerType) {
         if (s.triggerType == TriggerType.MISSED_CALL) {
-            val missing = listOf(
+            missingCallPerms = listOf(
                 Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG
             ).filter { ContextCompat.checkSelfPermission(ctx, it) != PackageManager.PERMISSION_GRANTED }
-            if (missing.isNotEmpty()) phonePermLauncher.launch(missing.toTypedArray())
         }
+    }
+    if (missingCallPerms.isNotEmpty()) {
+        CallLogDisclosureDialog(
+            onContinue = {
+                val perms = missingCallPerms.toTypedArray()
+                missingCallPerms = emptyList()
+                phonePermLauncher.launch(perms)
+            },
+            onDecline = { missingCallPerms = emptyList() }
+        )
     }
 
     fun pickContact(index: Int) {

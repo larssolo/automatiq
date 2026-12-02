@@ -1,0 +1,10 @@
+0	5.5	TextFox is a device-automation app: a trigger you choose, an action the phone performs
+5.5	17.5	SMS access: the app explains what it is used for before asking
+17.5	26.5	Then Android's own permission dialog: SEND_SMS · RECEIVE_SMS
+26.5	36.5	Macro 'Out of office': incoming SMS from a chosen sender or keyword → send SMS
+36.5	56.5	An incoming text fires the macro: RECEIVE_SMS → SEND_SMS (reply shown in Messages)
+56.5	66.5	Missed-call macro: the app explains call-log access before asking
+66.5	80	Android's permission dialogs: READ_PHONE_STATE · READ_CALL_LOG
+80	104	A missed call texts the caller back: READ_CALL_LOG → caller's number only
+104	121	The same macros drive other parts of the OS: sound mode / DND · notifications · network
+121	131.4	Every run is logged with delivery status
