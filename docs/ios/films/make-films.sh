@@ -2,8 +2,9 @@
 # Builds the in-app how-to films (TextFox/Films/*.mp4) from the screenshots in shots/ and the
 # step texts in <film>.json: each frame shows for a few seconds, with a short crossfade.
 set -euo pipefail
-cd "${0:A:h}"
-OUT="${0:A:h}/../../../ios/TextFox/Films"
+HERE="${0:A:h}"
+cd "$HERE"
+OUT="${HERE:h:h:h}/ios/TextFox/Films"
 mkdir -p "$OUT"
 for film in send-automatically other-triggers; do
   tmp=$(mktemp -d)
