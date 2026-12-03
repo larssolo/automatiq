@@ -20,7 +20,17 @@ Milestones 2–7 are built and run in the simulator (see PLAN.md). On PR branch 
 
 **Open / next:** Lars' review of the look (iPhone look vs TextFox look); real-device test of notifications, Shortcuts automations and purchases (TestFlight); a real Gemini call with Lars' key; App Store Connect setup per APP-STORE.md.
 
-## Test results (2026-12-02, evening; film fix 2026-12-03) — read this first
+## App Store Connect (2026-12-03) — read this first
+
+App Store Connect is set up as far as it can go without Lars. The status and what's still missing are at the top of `docs/ios/APP-STORE.md`. In short:
+
+- Version 1.0 (build 1) is archived and signs, but the upload stopped because Xcode's Apple ID session had expired. Lars has to log in again under Xcode → Settings → Accounts. Then run the export step in APP-STORE.md section 7. Raise the build number for every new upload.
+- The three purchases exist. StoreKit only returns them once the **Paid Apps Agreement** is signed (Business), and that also applies to TestFlight.
+- Lars' phone already has a trial date in its Keychain from the debug build. A TestFlight build installed over the dev build reads that date, so it runs without the store.
+- Lars has to give legal answers himself: Content Rights, Age Ratings, App Privacy (see APP-STORE.md section 3: only the AI Report is collected), DSA trader status, and the review contact's phone number.
+- The privacy policy got an iPhone section. It goes live on textfox.app when the PR is merged.
+
+## Test results (2026-12-02, evening; film fix 2026-12-03)
 
 `main` is at PR #112 (merged 2026-12-03), and that build is installed on Lars' iPhone.
 
