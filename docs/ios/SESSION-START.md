@@ -24,7 +24,7 @@ Milestones 2–7 are built and run in the simulator (see PLAN.md). On PR branch 
 
 App Store Connect is set up as far as it can go without Lars. The status and what's still missing are at the top of `docs/ios/APP-STORE.md`. In short:
 
-- Version 1.0 (build 1) is archived and signs, but the upload stopped because Xcode's Apple ID session had expired. Lars has to log in again under Xcode → Settings → Accounts. Then run the export step in APP-STORE.md section 7. Raise the build number for every new upload.
+- Version 1.0 build 2 was uploaded on 2026-12-03. Build 1 was refused at upload: XcodeGen had made the app iPhone + iPad, and a portrait-only iPad app is rejected, so both targets are now iPhone-only. Raise the build number for every new upload (APP-STORE.md section 7).
 - The three purchases exist. StoreKit only returns them once the **Paid Apps Agreement** is signed (Business), and that also applies to TestFlight.
 - Lars' phone already has a trial date in its Keychain from the debug build. A TestFlight build installed over the dev build reads that date, so it runs without the store.
 - Lars has to give legal answers himself: Content Rights, Age Ratings, App Privacy (see APP-STORE.md section 3: only the AI Report is collected), DSA trader status, and the review contact's phone number.
