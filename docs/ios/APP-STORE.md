@@ -11,6 +11,7 @@ Appen er oprettet i App Store Connect under navnet **TextFox**. Apple ID'et er 6
 - Noter til App Review. "Sign-in required" er slået fra.
 - Fem screenshots i den krævede 6,3"-størrelse og i den valgfrie 6,9"-størrelse.
 - Prisen er Free, og appen er tilgængelig i alle 175 lande. Den er slået fra på Mac og Vision Pro.
+- TestFlight: den interne gruppe "Team" har Lars som tester og automatisk udrulning. Build 2 var klar den 3. december 2026.
 - De tre køb er oprettet med navn, beskrivelse, alle lande, pris, review-screenshot og note: `textfox_trial` til 0 USD, `textfox_unlock` til 6,99 USD og `textfox_unlock_earlybird` til 3,49 USD.
 
 **Mangler, og det skal Lars selv gøre (det er erklæringer eller kræver login):**
