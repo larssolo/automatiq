@@ -20,9 +20,11 @@ Milestones 2–7 are built and run in the simulator (see PLAN.md). On PR branch 
 
 **Open / next:** Lars' review of the look (iPhone look vs TextFox look); real-device test of notifications, Shortcuts automations and purchases (TestFlight); a real Gemini call with Lars' key; App Store Connect setup per APP-STORE.md.
 
-## Test results (2026-12-02, evening) — read this first
+## Test results (2026-12-02, evening; film fix 2026-12-03) — read this first
 
-`main` is at PR #110 (merged 2026-12-02), and that build is installed on Lars' iPhone.
+`main` is at PR #112 (merged 2026-12-03), and that build is installed on Lars' iPhone.
+
+**Film fix (PR #112, 2026-12-03):** both films were checked against the app. "Send automatically" already matched the app's text, steps and buttons, so it is unchanged. In "Auto-replies, charging, Wi-Fi and Bluetooth", the guide screenshot predated the Allow step, so its cards showed two steps instead of three, and the first frame had the phone's clock over the cropped shot. `s-guide-2` and `s-settings-more` were retaken with `testFilmShots` in the iPhone 18 Pro simulator. Their crops and rings in `other-triggers.json` were re-measured, and the film was rebuilt with `make-films.sh` (still about 1 MB). The other shots are still from 2026-12-01. If a shot is retaken, re-measure its crop and ring, because the scroll position can change between runs. Still missing: a picture of iPhone's first-run Allow prompt. It can only be caught on the phone with a shortcut that hasn't been allowed yet; on Lars' phone that's only Auto-Reply.
 
 **Automated tests**
 - Core: 51 pass (`swift test`).
