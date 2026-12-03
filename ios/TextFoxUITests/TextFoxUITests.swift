@@ -350,6 +350,9 @@ final class TextFoxUITests: XCTestCase {
         shot("1-macros")
         app.staticTexts["Good morning, Mom"].tap()
         XCTAssertTrue(app.staticTexts["MACRO"].waitForExistence(timeout: 3))
+        // A fresh simulator asks for notifications when the editor opens; answer it so it isn't in the shot.
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
         sleep(1)
         shot("2-editor")
         app.swipeUp(); app.swipeUp(); app.swipeUp()
@@ -368,5 +371,33 @@ final class TextFoxUITests: XCTestCase {
         app.buttons["Auto-replies, charging, Wi-Fi and Bluetooth"].tap()
         sleep(1)
         shot("5-shortcuts")
+    }
+
+    /// The purchase screens App Review asks for, one per in-app purchase (trial, unlock, early bird).
+    /// Needs a simulator whose Keychain has no trial yet; scripts/screenshots.sh resets it.
+    func testPurchaseReviewShots() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["STORE_SHOTS"] != nil, "Only for scripts/screenshots.sh")
+        app.terminate()
+        app.launchArguments = ["-resetData", "YES", "-skipIntro", "YES", "-open", "textfox://unlock"]
+        app.launch()
+        let start = app.buttons["Start 30-day free trial"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        sleep(1)
+        shot("iap-1-trial")
+        start.tap()
+        let code = app.buttons["Have a code?"]
+        XCTAssertTrue(code.waitForExistence(timeout: 5))
+        sleep(1)
+        shot("iap-2-unlock")
+        code.tap()
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("TEXTFOX50")
+        app.buttons["Apply"].tap()
+        XCTAssertTrue(app.staticTexts["Early-bird code applied."].waitForExistence(timeout: 3))
+        if app.keyboards.count > 0 { app.staticTexts["Early-bird code applied."].tap() }
+        sleep(1)
+        shot("iap-3-earlybird")
     }
 }

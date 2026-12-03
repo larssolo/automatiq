@@ -4,13 +4,13 @@ title: TextFox — Privacy Policy
 
 # TextFox — Privacy Policy
 
-_Last updated: 11 November 2026_
+_Last updated: 3 December 2026_
 
-TextFox ("the app") is an automation app for Android, published by Lars Sohl, founder of kodekid.app ("we"). This policy explains what data the app uses, what leaves your phone, and why.
+TextFox ("the app") is an automation app for Android and iPhone, published by Lars Sohl, founder of kodekid.app ("we"). This policy explains what data the app uses, what leaves your phone, and why. Sections 1 and 2 describe the Android app; section 2.6 describes how the iPhone app differs.
 
-**In short:** TextFox works on your phone. There is no account, no server of ours that stores your messages, no ads and no analytics. Data leaves your phone only in cases you set up yourself: when you use an **AI feature** (sent to Google's Gemini API with your own key), when you **report an AI-written text** to us, and when a macro **calls a web address** you entered. If you buy TextFox, the purchase is handled by **Google Play**; we never see your payment details.
+**In short:** TextFox works on your phone. There is no account, no server of ours that stores your messages, no ads and no analytics. Data leaves your phone only in cases you set up yourself: when you use an **AI feature** (sent to Google's Gemini API with your own key), when you **report an AI-written text** to us, and when a macro **calls a web address** you entered. If you buy TextFox, the purchase is handled by **Google Play** or the **App Store**; we never see your payment details.
 
-## 1. Data the app uses on your phone
+## 1. Data the app uses on your phone (Android)
 
 To do its job, the app reads and stores the following **only on your device**:
 
@@ -67,6 +67,28 @@ To check whether TextFox is unlocked, the app asks Google Play on your phone whi
 
 The version of TextFox on Google Play does **not** use location, Bluetooth or Wi-Fi triggers. A separately distributed version offers a location trigger; there, the place you set and your location are processed on your device by Google Play services geofencing and are not sent to us.
 
+### 2.6 TextFox for iPhone
+
+The iPhone app follows the same principles: no account, no ads, no analytics, nothing about you on our servers. Because iPhone works differently, the details are:
+
+| Data | Why |
+|---|---|
+| Your macros, log and settings | Stored only in the app's own storage on your iPhone (shared with the TextFox widget). |
+| Incoming messages | The iPhone app **cannot read your messages**. If you set up an auto-reply, Apple's Shortcuts app passes the sender and text of a matching message to TextFox, which picks the reply on your iPhone. Nothing is stored except a short preview of the reply in the app's log. |
+| Contacts | When you pick a recipient, iPhone's contact picker gives the app only the number you chose. |
+| Location | Only for macros that send when you arrive at or leave a place. The place is watched by iOS on your iPhone; your location is not sent to us. |
+| Charging state, Wi-Fi network name, Bluetooth audio device | Only for macros with these triggers. Shortcuts or iOS tell TextFox what is connected, and TextFox compares it on your iPhone with the last time. |
+| Notifications | To remind you, or Shortcuts, when a text is due. |
+| Free-trial start date, Gemini API key | Kept in the iPhone Keychain on your device. |
+
+**Sending.** The iPhone app never sends a text by itself. It opens Apple's message composer for you to send, or, if you add a TextFox shortcut, Apple's Shortcuts app sends it.
+
+**Backup.** If iCloud Backup is on, iOS may include the app's data in **your own** iCloud backup. We have no access to it. The app can also export a backup file of your macros at your request.
+
+**AI, reports and web addresses** work as described in sections 2.1 to 2.3.
+
+**Purchases.** On iPhone, the free trial and the one-time unlock are in-app purchases through Apple's **App Store**, under Apple's terms and privacy policy. The app asks the App Store on your iPhone what your Apple Account owns; we never receive your name, email address or payment details. Like every app on the App Store, we get Apple's sales reports, which we use only for accounting, refunds and support.
+
 ## 3. What we don't do
 
 - We don't sell or share your data with anyone for advertising.
@@ -84,7 +106,7 @@ TextFox is not directed at children under 13 and is not designed for them.
 ## 6. Your choices and rights
 
 - Don't add a Gemini key, or remove it, to keep all text on your phone.
-- Uninstalling the app deletes all data the app stored on your phone.
+- Uninstalling the app deletes all data the app stored on your phone. On iPhone, the Keychain can keep the free-trial start date and your Gemini key after the app is deleted. The trial date stays so a reinstall doesn't restart the trial. To remove your key as well, clear the key field in **Settings → AI** before you delete the app.
 - Reports contain no identifier of you, so we cannot link a report to you. If you want a report deleted, contact us with its text and roughly when you sent it, and we will delete it.
 
 If you are in the EU/EEA, you have rights under the GDPR, including access, rectification, erasure and the right to complain to your data-protection authority (in Denmark: Datatilsynet).

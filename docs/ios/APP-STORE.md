@@ -1,13 +1,33 @@
 # TextFox til iPhone: App Store
 
-Sidst opdateret 27. november 2026. Det her er det, Lars skal gøre i App Store Connect, og teksterne der skal ind.
+Sidst opdateret 3. december 2026. Det her er det, der skal gøres i App Store Connect, og teksterne der skal ind.
+
+## Status (3. december 2026)
+
+Appen er oprettet i App Store Connect under navnet **TextFox**. Apple ID'et er 6838885607, bundle-id'et er app.kodekid.textfox, og SKU'en er textfox-ios.
+
+**Udfyldt:**
+- Undertitel, kategorier (Productivity og Utilities) samt promotional text, beskrivelse, nøgleord, support- og marketing-URL og copyright.
+- Noter til App Review. "Sign-in required" er slået fra.
+- Fem screenshots i den krævede 6,3"-størrelse og i den valgfrie 6,9"-størrelse.
+- Prisen er Free, og appen er tilgængelig i alle 175 lande. Den er slået fra på Mac og Vision Pro.
+- TestFlight: den interne gruppe "Team" har Lars som tester og automatisk udrulning. Build 2 var klar den 3. december 2026.
+- De tre køb er oprettet med navn, beskrivelse, alle lande, pris, review-screenshot og note: `textfox_trial` til 0 USD, `textfox_unlock` til 6,99 USD og `textfox_unlock_earlybird` til 3,49 USD.
+
+**Mangler, og det skal Lars selv gøre (det er erklæringer eller kræver login):**
+1. ~~Xcode-login~~ Gjort. Build 2 af 1.0 blev sendt op den 3. december 2026. Build 1 blev afvist ved kontrollen, fordi appen var markeret som iPad-app med kun stående skærm; den er nu kun til iPhone.
+2. Business: opdater legal entity, underskriv **Paid Apps Agreement**, og udfyld bank og skat. Uden den viser StoreKit ingen køb, heller ikke i TestFlight og sandbox.
+3. Business: oplys trader-status til EU (DSA). Ellers bliver appen ikke vist i EU.
+4. App Information: Content Rights og Age Ratings.
+5. App Privacy: se afsnit 3 nedenfor.
+6. Version 1.0 → App Review Information: kontaktperson med telefonnummer.
 
 ## 1. Opret appen
 
 App Store Connect → Apps → **+** → New App:
 
 - Platform: iOS
-- Name: **TextFox — Texts on Autopilot** (højst 30 tegn; "TextFox" alene kan være taget)
+- Name: **TextFox** (det fik vi; højst 30 tegn)
 - Primary language: English (U.S.)
 - Bundle ID: **app.kodekid.textfox** (vælg det på listen; Xcode opretter det første gang appen bygges signeret)
 - SKU: `textfox-ios`
@@ -38,7 +58,13 @@ Features → In-App Purchases → **+**. Alle tre er **Non-Consumable**:
 
 ### App Privacy (privatlivsetiketten)
 
-Svar: **Data Not Collected**. TextFox har ingen server. Makroer, log og indstillinger ligger kun på telefonen. AI-tekst går direkte fra telefonen til Google med brugerens egen nøgle, og kun hvis brugeren har slået "Allow AI" til; det er ikke data, *udvikleren* indsamler. Appen har en privacy manifest (ingen tracking).
+Svar: **Data Collected**, men kun én type: **User Content → Other User Content**.
+- Det kommer fra knappen **Report** ved en AI-tekst. Rapporten indeholder AI-teksten, grunden og en valgfri note, og den gemmes hos os i Neon i op til 12 måneder. Den er frivillig og anonym.
+- Formål: App Functionality. Den er ikke knyttet til brugerens identitet og bruges ikke til tracking.
+- Alt andet bliver på telefonen: makroer, log og indstillinger.
+- AI-tekst går direkte fra telefonen til Google med brugerens egen nøgle, og kun hvis brugeren har slået "Allow AI" til. Den går ikke gennem os.
+- Appen har et privacy manifest (ingen tracking).
+- Privatlivspolitikken (docs/privacy.md → textfox.app/privacy.html) har et afsnit om iPhone-appen siden 3. december 2026.
 
 ## 4. Tekster (engelsk)
 
@@ -85,7 +111,7 @@ Svar: **Data Not Collected**. TextFox har ingen server. Makroer, log og indstill
 
 ## 5. Screenshots
 
-6,9" (iPhone Pro Max, 1320 × 2868) ligger i `docs/ios/screenshots/`. Lav dem igen med `ios/scripts/screenshots.sh` (bruger demo-makroerne og et rent statusfelt kl. 9:41). Apple skalerer selv ned til de mindre størrelser.
+Billederne ligger i `docs/ios/screenshots/`: 6,9" (1320 × 2868) øverst og den krævede 6,3"-størrelse (1206 × 2622) i `6.3-inch/`. Købsskærmene til review hedder `iap-*.png`. Lav dem alle igen med `ios/scripts/screenshots.sh`. Scriptet bruger demo-makroerne og et rent statusfelt kl. 9:41, og simulatoren skal stå på engelsk (US), ellers står klokken som 09.41. App Store Connect kræver 6,3" ("iPhone with Dynamic Island, medium display"); 6,9" er valgfri.
 
 1. Makrolisten med mapper
 2. Editoren (hvornår: tid, ugedage, næste afsendelse)
@@ -104,6 +130,6 @@ Kontakt: Lars Sohl, hello@textfox.app.
 ## 7. Bygge og sende ind
 
 1. Sæt iPhonen til (Udviklertilstand til) og kør `ios/scripts/bootstrap.sh --device` én gang. Så opretter Xcode App ID'erne, App Group'en og certifikaterne i din konto.
-2. Xcode → Product → Archive (vælg "Any iOS Device"). Organizer → Distribute App → App Store Connect → Upload.
+2. Byg arkivet: `xcodebuild archive` med Release, `generic/platform=iOS` og `-allowProvisioningUpdates`. Send det op med `xcodebuild -exportArchive`, hvor eksportindstillingerne har method `app-store-connect` og destination `upload`. Begge dele kræver, at Xcode er logget ind. Hæv `CURRENT_PROJECT_VERSION` i `ios/project.yml` for hvert nyt build.
 3. I App Store Connect: TestFlight → tilføj dig selv som tester, og prøv appen på telefonen.
 4. Når alt virker: udfyld afsnit 3–6, vælg buildet under version 1.0, og tryk **Submit for Review**.
