@@ -20,7 +20,28 @@ Milestones 2–7 are built and run in the simulator (see PLAN.md). On PR branch 
 
 **Open / next:** Lars' review of the look (iPhone look vs TextFox look); real-device test of notifications, Shortcuts automations and purchases (TestFlight); a real Gemini call with Lars' key; App Store Connect setup per APP-STORE.md.
 
-## Handoff (2026-12-01, night) — read this first
+## Test results (2026-12-02, evening) — read this first
+
+`main` is at PR #110 (merged 2026-12-02), and that build is installed on Lars' iPhone.
+
+**Automated tests**
+- Core: 51 pass (`swift test`).
+- UI, full run on 2026-12-01: 10 passed. `testAppStoreScreenshots` was skipped, as it only runs when asked for. `testSendNowLogsInTheSimulator` failed because it still looked for the old "Set up TextFox Send" label. It now looks for the `getSend` button, and on 2026-12-02 it passed together with `testTappingTheNotificationOpensTheTextToEdit`. The full UI suite has not been rerun since PR #110, which only changed guide text, a film and debug code.
+
+**On the iPhone (remote control, 2026-12-02)**
+- **First real automatic send:** the "Home safe" macro went out at 09:00 on 2026-12-02, sent by Shortcuts with no tap. Its log line says "Sent automatically by Shortcuts".
+- **Charger, Wi-Fi and Bluetooth:** three test macros that only post a reminder, then each shortcut started from Shortcuts. Each run returned the right macro and logged its reminder. The state was read correctly: power connected, the home network's name, and no Bluetooth audio device.
+- **No change, no fire:** the first manual runs fired nothing. The automations had already run in the background and stored the same state in `stateSeen`, so this is correct; it stops a macro from running again and again. The DEBUG log `Documents/trigger-debug.txt` (one line per run) confirmed it. The DEBUG link `textfox://reset-trigger-state` clears the stored state, so the next run counts as a change.
+- **First-run prompts block automations:** a shared shortcut's first run asks to "Allow … to run actions from TextFox", and Wi-Fi also asks to share the network name. Until the user answers, the automation can't run by itself. These prompts have been answered on Lars' phone for Charger, Wi-Fi (Always Allow) and Bluetooth. PR #110 added a step to the guide and to the "other triggers" film: run each new shortcut once and tap Allow.
+- **Notification tap:** a test notification opened the waiting-text card. The edited text was saved and shown under Ready to send. Nothing was sent.
+- **Clean-up:** the test macros are deleted and the waiting test text was skipped. Their log lines are still in the log.
+
+**Not tested yet**
+1. **Auto-Reply:** this needs a real incoming SMS. The automation's Sender is still unset on Lars' phone ("Finish Setting Up").
+2. **Real state changes with real macros:** unplug and replug, Wi-Fi off and on, or connecting a Bluetooth audio device such as a car or headphones. So far only manual shortcut runs have been checked end to end.
+3. Still open from before: a real Gemini call from the iPhone app, and App Store Connect, then TestFlight.
+
+## Handoff (2026-12-01, night)
 
 **Shared shortcuts for every trigger.** Besides TextFox Send there are now four shared iCloud shortcuts, each carrying its own iOS 27 automation (links in `AutomationViews.swift`): **TextFox Auto-Reply** (message trigger; iPhone requires a Sender or Message-contains filter, so the user picks the sender after adding it), **TextFox Charger** (power connects or disconnects), **TextFox Wi-Fi** (any network, joins or leaves; passes the network name from Get Network Details) and **TextFox Bluetooth** (any device). All four are installed and switched on on Lars' iPhone; the Auto-Reply's message trigger is still unconfigured there ("Finish Setting Up").
 - New intent `GetTriggerMacrosIntent` ("Get TextFox Trigger Macros", kind charger/wifi/bluetooth). TextFox compares what's connected now ("power", the network name, Bluetooth *audio* devices from AVAudioSession's route) with the last run (`settings.stateSeen`) and returns the macros that fire; reminders and webhooks run inside the intent. Logic and tests: TextFoxCore `StateTriggers.swift`.
@@ -45,7 +66,7 @@ Milestones 2–7 are built and run in the simulator (see PLAN.md). On PR branch 
 
 **Open:**
 1. The iCloud link in `sendShortcutURL` (AutomationViews.swift) is fine: the shortcut matches what's on the phone, and new users still have to switch Automation on, which the in-app checklist explains. Re-share it only if the shortcut changes.
-2. A first real automatic send on the phone, to be confirmed with Lars.
+2. ~~A first real automatic send on the phone, to be confirmed with Lars.~~ Done on 2026-12-02 (see the test results above).
 3. A real Gemini call from the iPhone app (Lars' key, mind the free quota).
 4. App Store Connect setup per APP-STORE.md, then TestFlight.
 5. On port 8765 an old `python -m http.server` from 17 Nov is running (another session's site). It's not ours; leave it.
