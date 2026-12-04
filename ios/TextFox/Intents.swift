@@ -49,24 +49,31 @@ struct GetDueMacrosIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<[MacroEntity]> {
         let store = MacroStore.shared
-        guard Purchases.shared.access.canRun else { throw IntentError.locked }
         let now = Date()
-        store.settings.lastAutomationRunAt = now.timeIntervalSince1970
         let center = UNUserNotificationCenter.current()
+        let delivered = await center.deliveredNotifications()
         // The TextFox notifications shown in the last two minutes: the one that started this run, if any.
-        let recent = await center.deliveredNotifications().filter {
+        let recent = delivered.filter {
             now.timeIntervalSince($0.date) < 120 && ($0.request.identifier.hasPrefix("fire:") || $0.request.identifier.hasPrefix("loc:"))
         }
         // Settings' test notification started this run: the automation works without a tap. Nothing is sent for it.
-        let tests = await center.deliveredNotifications().filter { $0.request.identifier.hasPrefix(Scheduler.autoTestPrefix) }
-        if !tests.isEmpty {
-            store.settings.autoTestPassedAt = now.timeIntervalSince1970
-            center.removeDeliveredNotifications(withIdentifiers: tests.map(\.request.identifier))
-        }
+        // (One left over from a test that didn't start the shortcut proves nothing; it's only cleared.)
+        let allTests = delivered.filter { $0.request.identifier.hasPrefix(Scheduler.autoTestPrefix) }
+        let tests = allTests.filter { now.timeIntervalSince($0.date) < 120 }
+        let time = recent.isEmpty ? automationTime(at: now, among: automationTimes(store.macros)) : nil
+        // The setup screen's own run (for iPhone's Allow question) gets nothing back, so nothing is sent.
+        // Started by a TextFox notification (iOS 27) or, before that, by a Time of Day automation.
+        let automatic = !recent.isEmpty || !tests.isEmpty || (!supportsNotificationAutomation && time != nil)
+        let mode = store.settings.autoSetup.run(.send, at: now.timeIntervalSince1970, automatic: automatic)
+        guard mode.sends else { return .result(value: []) }
+        guard Purchases.shared.access.canRun else { throw IntentError.locked }
+        store.settings.lastAutomationRunAt = now.timeIntervalSince1970
+        if !tests.isEmpty { store.settings.autoTestPassedAt = now.timeIntervalSince1970 }
+        center.removeDeliveredNotifications(withIdentifiers: allTests.map(\.request.identifier))
         if !recent.isEmpty {
             store.settings.notificationAutomationAt = now.timeIntervalSince1970
-        } else if let t = automationTime(at: now, among: automationTimes(store.macros)) {
-            store.settings.automatedTimes[t] = now.timeIntervalSince1970
+        } else if let time {
+            store.settings.automatedTimes[time] = now.timeIntervalSince1970
         }
         // Sent already, or being sent by a run that's still going (two notifications at the same time
         // each start the shortcut; each macro goes out once).
@@ -114,7 +121,8 @@ struct AutoReplyIntent: AppIntent {
     static let title: LocalizedStringResource = "Get TextFox Auto-Reply"
     static let description = IntentDescription("Gives the reply for an incoming message from your TextFox auto-reply macros. Empty when none matches, so you can check it with If.")
 
-    @Parameter(title: "Sender") var sender: String
+    // A default, so a run without a message (the setup screen's) doesn't stop to ask for a sender.
+    @Parameter(title: "Sender", default: "") var sender: String
     @Parameter(title: "Message", default: "") var message: String
 
     static var parameterSummary: some ParameterSummary { Summary("Get the reply to \(\.$message) from \(\.$sender)") }
@@ -122,6 +130,12 @@ struct AutoReplyIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         let store = MacroStore.shared
+        // Only a real incoming text has a sender: that run shows the automation started it by itself.
+        // The setup screen's run gets nothing back, and the shortcut's "If" then sends nothing.
+        let automatic = !sender.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        guard store.settings.autoSetup.run(.autoReply, at: Date().timeIntervalSince1970, automatic: automatic).sends else {
+            return .result(value: "")
+        }
         guard Purchases.shared.access.canRun else { return .result(value: "") }
         guard let m = Macro.replyMacro(in: store.macros, sender: sender, body: message) else { return .result(value: "") }
         let s = store.settings
@@ -153,6 +167,14 @@ enum StateTriggerKind: String, AppEnum {
         case .bluetooth: .bluetooth
         }
     }
+
+    var autoKind: AutoKind {
+        switch self {
+        case .charger: .charger
+        case .wifi: .wifi
+        case .bluetooth: .bluetooth
+        }
+    }
 }
 
 /// "Get TextFox Trigger Macros": the texts to send now that the charger, Wi-Fi or a Bluetooth device
@@ -175,12 +197,22 @@ struct GetTriggerMacrosIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<[MacroEntity]> {
         let store = MacroStore.shared
-        guard Purchases.shared.access.canRun else { throw IntentError.locked }
         let now = Self.connected(kind, network: network)
         let was = store.settings.stateSeen[kind.rawValue].map(Set.init)
+        let change = StateChange(was: was, now: now)
+        // Started by a real change (not by hand with nothing changed): the automation is switched on.
+        let automatic = change.wasKnown && !(change.connected.isEmpty && change.disconnected.isEmpty)
+        let mode = store.settings.autoSetup.run(kind.autoKind, at: Date().timeIntervalSince1970, automatic: automatic)
+        // The setup screen's run and live tests note what's connected but run nothing, so nothing is sent.
+        guard mode.sends else {
+            store.settings.stateSeen[kind.rawValue] = now.sorted()
+            store.settings.stateRunAt[kind.rawValue] = Date().timeIntervalSince1970
+            return .result(value: [])
+        }
+        guard Purchases.shared.access.canRun else { throw IntentError.locked }
         store.settings.stateSeen[kind.rawValue] = now.sorted()
         store.settings.stateRunAt[kind.rawValue] = Date().timeIntervalSince1970
-        let firing = macrosFiring(store.macros, trigger: kind.triggerType, change: StateChange(was: was, now: now))
+        let firing = macrosFiring(store.macros, trigger: kind.triggerType, change: change)
         #if DEBUG
         // Fejlsøgning: what this run saw, in Documents/trigger-debug.txt (read over the cable).
         let line = "\(Date()) kind=\(kind.rawValue) network='\(network)' now=\(now.sorted()) was=\(was.map { $0.sorted().description } ?? "nil") macros=\(store.macros.filter { $0.triggerType == kind.triggerType }.map { "\($0.name)/\($0.enabled)/\($0.triggerOnConnect)" }) firing=\(firing.map(\.name)) battery=\(UIDevice.current.batteryState.rawValue)\n"

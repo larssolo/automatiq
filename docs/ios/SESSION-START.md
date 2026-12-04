@@ -20,6 +20,41 @@ Milestones 2–7 are built and run in the simulator (see PLAN.md). On PR branch 
 
 **Open / next:** Lars' review of the look (iPhone look vs TextFox look); real-device test of notifications, Shortcuts automations and purchases (TestFlight); a real Gemini call with Lars' key; App Store Connect setup per APP-STORE.md.
 
+## Send automatically: guided setup with proven checks (2026-12-04, branch `ios-auto-setup`)
+
+Settings → Send automatically is now one summary row ("3 of 5 working"). It opens a screen listing the five shared shortcuts: Send, Auto-Reply, Charger, Wi-Fi and Bluetooth. Each row walks through its steps one at a time: **Get**, **Allow it once**, **Switch on its automation**, then **Test**. The old guide sheet (ShortcutsGuideView) is gone. The editor shows the same status under a macro's trigger and links to the right steps.
+
+- **Status comes only from the shortcuts' own runs** (`AutoSetup` in TextFoxCore, stored in the app settings).
+  - Any run means "allowed".
+  - Only a run the automation started by itself turns the check green:
+    - Send: started by a TextFox notification or the Test notification.
+    - Auto-Reply: a real sender.
+    - Charger, Wi-Fi and Bluetooth: a real change in what's connected.
+  - A missed send turns the Send row back to "allowed".
+  - Older settings are migrated: Send keeps "working" if it had proved itself. The other three only had their runs logged, not what started them, so they show "allowed" until their next real change.
+- **Allow it once** opens Shortcuts' x-callback link and runs the shortcut by name. Before that, the app sets a one-shot setup flag that lasts three minutes. TextFox's action sees the flag, records the run and returns nothing, so the shortcut sends nothing. The flag is cleared as soon as that run happens.
+  - Repeat loops over an empty list.
+  - Auto-Reply's "If has any value" gets "", and on a manual run it has no Sender either.
+  - Checked against the five shared iCloud links (records API, 2026-12-04).
+  - Auto-Reply's Sender parameter now defaults to "", so a run without a message doesn't stop to ask for one.
+- **The way back from Shortcuts:**
+  - x-success comes back to `textfox://setup/<kind>/ok`; x-cancel comes back the same way.
+  - x-error with errorCode 4 means "not found", and the steps go back to Get.
+- **Checked in the iOS 27.2 simulator with the real shared shortcuts.** These are opt-in UI tests: `testSetupRunWithTheSharedShortcut` (`TEST_RUNNER_SHORTCUT_E2E=1`) and `testSetupRunDenied` (`TEST_RUNNER_SHORTCUT_DENY=1`).
+  - A missing shortcut comes back as errorCode 4.
+  - The run shows iPhone's question: Allow "TextFox Charger" to run actions from "TextFox"? (Don't Allow / Allow).
+  - After Allow, the app is back on step 3 with the setup flag used up. There is no trigger-debug line and the log is empty, so nothing ran.
+  - Don't Allow comes back as WFSmartPromptErrorDomain errorCode 0, and running it again asks again.
+- **Test:**
+  - Send uses the existing Test notification.
+  - Charger, Wi-Fi and Bluetooth open a two-minute window. Runs in it send nothing. After the first proof, a 45-second grace covers the second half of "Wi-Fi off and on".
+  - Leaving the screen ends an unfinished test.
+  - Auto-Reply can't be tested alone: it turns green with the first real matching text.
+- Not checked on a real iPhone yet:
+  - The three live tests. The simulator has no charger, Wi-Fi or Bluetooth changes, and it doesn't run automations.
+  - The wording of the Automation list entries. The steps name the shortcut rather than quoting the list.
+- The how-to films still show the old Settings screens.
+
 ## App Store Connect (2026-12-03) — read this first
 
 App Store Connect is set up as far as it can go without Lars. The status and what's still missing are at the top of `docs/ios/APP-STORE.md`. In short:
