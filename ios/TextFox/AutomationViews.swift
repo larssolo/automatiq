@@ -592,8 +592,14 @@ struct AutoSetupSteps: View {
     }
 
     private func secondary(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(title, action: action).font(.sans(15, medium: true)).foregroundStyle(Brand.green)
-            .frame(maxWidth: .infinity)
+        // Same size as the primary button, outlined, so both read as buttons.
+        Button(action: action) {
+            Text(title).font(.sans(16, medium: true)).foregroundStyle(Brand.green)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .overlay(Capsule().stroke(Brand.green.opacity(0.6), lineWidth: 1.5))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     private func timeSteps(_ t: String) -> [String] {
