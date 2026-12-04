@@ -22,7 +22,6 @@ struct MacroEditorView: View {
     @State private var contactIndex: Int?
     @State private var locating = false
     /// Until a place is chosen the map shows Denmark.
-    @State private var guide = false
     @State private var aiWrite = false
     @State private var aiPreview: String?
     @State private var aiPreviewBusy = false
@@ -69,7 +68,6 @@ struct MacroEditorView: View {
         .presentsAppSheets(app)
         .onAppear(perform: load)
         .sheet(item: $sheet) { which in pickerSheet(which) }
-        .sheet(isPresented: $guide) { ShortcutsGuideView(focus: d.triggerType) }
         .sheet(isPresented: $aiWrite) { AIWriteSheet { d.message = $0 } }
         .sheet(item: Binding(get: { contactIndex.map(IdentifiedInt.init) }, set: { contactIndex = $0?.value })) { i in
             ContactPicker { number in
@@ -119,7 +117,7 @@ struct MacroEditorView: View {
             let app = app
             app.show("You'll get a notification to send it. Want TextFox to send by itself?", actionLabel: "Set up") {
                 app.tab = .settings
-                app.automationSetup = true
+                app.autoSetupScreen = .kind(.send)
             }
         }
         dismiss()
@@ -232,10 +230,14 @@ struct MacroEditorView: View {
             if d.daysOfWeek.isEmpty { Text("Pick at least one day").font(.sans(12)).foregroundStyle(Brand.red) }
         }
         nextRunPreview
-        HStack(spacing: 6) {
-            Image(systemName: "bell.badge").foregroundStyle(Brand.mute)
-            Text("A notification asks you to send.").font(.sans(13)).foregroundStyle(Brand.mute)
-            Button("Send without a tap") { guide = true }.font(.sans(13, medium: true)).foregroundStyle(Brand.green)
+        if store.settings.autoSetup.status(.send).isWorking {
+            AutoStatusLine(kind: .send)
+        } else {
+            HStack(spacing: 6) {
+                Image(systemName: "bell.badge").foregroundStyle(Brand.mute)
+                Text("A notification asks you to send.").font(.sans(13)).foregroundStyle(Brand.mute)
+                Button("Send without a tap") { app.autoSetupScreen = .kind(.send) }.font(.sans(13, medium: true)).foregroundStyle(Brand.green)
+            }
         }
         moreOptions
     }
@@ -344,7 +346,7 @@ struct MacroEditorView: View {
 
     @ViewBuilder private var replyFields: some View {
         Hint("Answers texts that match. On iPhone this runs through a Shortcuts automation (“When I get a message”).")
-        Button("How to set it up") { guide = true }.font(.sans(14, medium: true)).foregroundStyle(Brand.green)
+        AutoStatusLine(kind: .autoReply)
         FieldBox(label: "From (optional — blank = anyone)") {
             TextField("", text: $d.matchSender, prompt: Text("+45 12 34 56 78").foregroundStyle(Brand.mute.opacity(0.6)))
                 .keyboardType(.phonePad)
@@ -372,7 +374,7 @@ struct MacroEditorView: View {
         Hint(kind == .bluetooth
              ? "Runs through the TextFox Bluetooth shortcut. iPhone apps can see Bluetooth audio — car kits, headphones and speakers — so write the name as it shows in Settings → Bluetooth."
              : "Runs through the TextFox \(kind == .wifi ? "Wi-Fi" : "Charger") shortcut — get it once and it covers every \(kind.label.lowercased()) macro.")
-        Button("Get the shortcut") { guide = true }.font(.sans(14, medium: true)).foregroundStyle(Brand.green)
+        if let kind = AutoKind(trigger: kind) { AutoStatusLine(kind: kind) }
     }
 
     @ViewBuilder private var locationFields: some View {

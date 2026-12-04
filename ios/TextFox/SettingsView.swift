@@ -9,7 +9,6 @@ struct SettingsView: View {
     @State private var exporting = false
     @State private var importing = false
     @State private var backup: BackupFile?
-    @State private var guide = false
 
     var body: some View {
         @Bindable var store = store
@@ -93,7 +92,6 @@ struct SettingsView: View {
             .padding(.top, 6)
             .padding(.bottom, 30)
         }
-        .sheet(isPresented: $guide) { ShortcutsGuideView() }
         .fileExporter(isPresented: $exporting, document: backup, contentType: .json,
                       defaultFilename: "textfox-backup-\(CivilDate(Date(), in: .current))") { result in
             if case .success = result { app.show("Backup saved") }

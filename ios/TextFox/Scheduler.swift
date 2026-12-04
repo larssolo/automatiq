@@ -204,6 +204,7 @@ enum Scheduler {
                     if let since = store.settings.notificationAutomationAt, macro.sendsText,
                        at.timeIntervalSince1970 > since, now.timeIntervalSince(at) > 10 * 60 {
                         store.settings.notificationAutomationAt = nil
+                        store.settings.autoSetup.lost(.send)
                         store.record(macro, status: .pending, text: text, detail: "Shortcuts didn't send it — tap the notification to send", at: at, fireId: fire.id)
                     } else {
                         store.record(macro, status: .pending, text: text, detail: "Waiting for you — tap the notification to send", at: at, fireId: fire.id)
