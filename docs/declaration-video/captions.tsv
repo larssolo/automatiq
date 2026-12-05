@@ -1,10 +1,14 @@
-0	6	TextFox automates the phone: the user picks a trigger and the action it runs
-6	22	The user builds a macro: WHEN an incoming SMS contains RING → DO switch sound mode to Normal
-22	34	SMS access is explained in the app first, then requested: RECEIVE_SMS · SEND_SMS
-34	48	RECEIVE_SMS as a trigger: the text "RING" switches the phone's sound mode (audio)
-48	64	Time trigger → Do Not Disturb turns on (notification policy)
-64	82	SEND_SMS as an action: a time trigger sends the user's own text (shown in Messages)
-82	96	Missed-call trigger: call-log access is explained in the app, then requested: READ_CALL_LOG
-96	116	READ_CALL_LOG: a missed call shows a reminder and texts the caller back (caller's number only)
-116	126	One tap → web request to the user's smart home (network)
-126	136	Every run is logged: sound mode, Do Not Disturb, texts, reminder, web request
+0.0	5.9	TextFox automates the phone: the user picks a trigger and the action it runs
+5.9	56.6	The user builds a macro: WHEN an incoming SMS contains RING → DO switch sound mode to Normal
+56.6	57.9	SMS access is explained in the app first, then requested: RECEIVE_SMS · SEND_SMS
+60.3	74.3	SMS access is explained in the app first, then requested: RECEIVE_SMS · SEND_SMS
+74.3	91.7	RECEIVE_SMS as a trigger: the text "RING" switches the phone's sound mode (audio)
+91.7	101.4	Time trigger → Do Not Disturb turns on (notification policy)
+103.8	122.8	Time trigger → Do Not Disturb turns on (notification policy)
+122.8	172.0	SEND_SMS as an action: a time trigger sends the user's own text (shown in Messages)
+174.4	197.5	SEND_SMS as an action: a time trigger sends the user's own text (shown in Messages)
+197.5	248.8	Missed-call trigger: call-log access is explained in the app, then requested: READ_CALL_LOG
+251.2	296.2	Missed-call trigger: call-log access is explained in the app, then requested: READ_CALL_LOG
+298.8	321.8	READ_CALL_LOG: a missed call shows a reminder and texts the caller back (caller's number only)
+321.8	331.8	One tap → web request to the user's smart home (network)
+331.8	344.9	Every run is logged: sound mode, Do Not Disturb, texts, reminder, web request

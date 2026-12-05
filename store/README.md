@@ -7,7 +7,7 @@
 | `logo/textfox-icon.svg`, `logo/textfox-tile.svg` | Vector masters of the fox logo (full-bleed and rounded tile) | — |
 | `screenshots/01-autopilot.jpg` … `05-log.jpg` | Phone screenshots (in this order) | 1080×1920 |
 
-The screenshots are real captures of the `play` release build (01 and 02 re-captured on 1.8 for the TextFox name) on an Android 16 emulator (Pixel 7) with fictional demo macros, framed with a caption. They show no location or device triggers, which the `play` build doesn't have.
+The screenshots (redone for 1.10.0, 5 Dec 2026) are real captures of the `play` release build on an Android 16 emulator (Pixel 7) with fictional macros and 555 numbers, framed with the captions from `docs/play-console.md` section 2: 01 the macro list (sound, reminder, webhook, text), 02 the five triggers, 03 Sound mode as the action, 04 the in-app call-log explanation, 05 the log. None of them has texting as the main message; the feature graphic follows the same copy.
 
 ## Videos (not in git — too large)
 
@@ -15,6 +15,7 @@ Recorded on the same emulator; kept locally in `~/Downloads/automatiq-store/vide
 
 | File | Use | Length |
 |---|---|---|
+| `TextFox-1.10.0-declaration-video.mp4` | **SMS/Call Log declaration for 1.10.0 (versionCode 20), shot list v3 in `docs/declaration-video/SHOTLIST.md`, 1080×1920, 30 fps, captions from `captions.tsv`.** Raw recording: `TextFox-1.10.0-declaration-raw.mp4` | 5:45 |
 | `declaration-device-automation.mp4` | **SMS/Call Log declaration (use this one), `play` 1.8 (versionCode 9), 1080×1920 9:16, 30 fps:** the macro list → SMS permission in Phone setup → the user's "Out of office" trigger and reply → an incoming SMS fires the auto-reply, shown sent in Messages → the call-log/phone permission dialogs when opening "Missed call text-back" → a missed call texts the caller back (notification + Messages) → Pills / Ping / Quiet mode run other parts of the OS → Log with every run SUCCESS and both SMS "Delivered" | 53 s |
 | `../old/pre-textfox/` | The same videos and graphics with the Automatiq name. Not used | |
 | `declaration-device-automation-v1.mp4` | Old version (no permission dialogs, no editor for the SMS macros). Not used | 43 s |

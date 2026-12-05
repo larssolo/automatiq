@@ -1,6 +1,9 @@
 package com.vibeactions.util
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import com.vibeactions.domain.model.ActionType
 import com.vibeactions.domain.model.Macro
 import com.vibeactions.domain.model.TriggerType
@@ -21,6 +24,21 @@ object SmsAccess {
 
     fun used(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_USED, false)
+
+    /** True when a macro uses texts or the SMS access is already there: only then do Phone setup
+     *  and onboarding show anything about SMS. */
+    fun inUse(context: Context) = used(context) || granted(context)
+
+    private fun granted(context: Context) =
+        arrayOf(Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS).all {
+            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+        }
+
+    /** Setup steps that are only about texts: Android's SMS access and Xiaomi's own SMS gate. */
+    val SMS_STEP_IDS = setOf("sms", "xiaomi_perms")
+
+    /** Whether the setup step [id] is listed, given [inUse]: SMS steps only while texts are used. */
+    fun stepShown(id: String, inUse: Boolean) = inUse || id !in SMS_STEP_IDS
 
     fun markUsed(context: Context) = setUsed(context, true)
 

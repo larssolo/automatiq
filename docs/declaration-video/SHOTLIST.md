@@ -33,7 +33,9 @@ Har du Lars' telefon og et par Bluetooth-høretelefoner ved hånden, så optag g
 
 ## Billedtekster
 `captions.tsv` har tider og tekster. Ret tiderne til optagelsen, derefter:
-`./caption.sh raw.mp4 captions.tsv declaration-video.mp4` (kræver ffmpeg).
+`./caption.sh raw.mp4 captions.tsv declaration-video.mp4` (kræver ffmpeg med drawtext; Homebrews `ffmpeg` har det ikke, så kør med `PATH=/opt/homebrew/opt/ffmpeg-full/bin:$PATH`).
+
+Optaget 6. dec. 2026 (5:45): emulatorens statuslinje viser ikke vibrationsikonet, så scene 4 viser lydpanelet før og efter sms'en (vibration → ring). Billedteksten løftes ca. 2 sek. omkring hvert tryk på Save, fordi den ellers dækker knappen.
 
 ## YouTube
 Titel: `TextFox 1.10.0 - Device automation: SMS & Call Log permission demo` · **Unlisted** · "No, it's not made for kids". Vent til HD er færdigbehandlet, før linket bruges.
