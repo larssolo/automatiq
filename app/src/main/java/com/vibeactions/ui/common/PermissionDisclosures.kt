@@ -80,16 +80,17 @@ fun SmsDisclosureDialog(onContinue: () -> Unit, onDecline: () -> Unit) {
 fun CallLogDisclosureDialog(onContinue: () -> Unit, onDecline: () -> Unit) {
     PermissionDisclosureDialog(
         title = "Allow TextFox to see missed calls?",
-        intro = "The \"Missed call\" trigger texts back someone who called while you could not " +
-            "answer. For that, TextFox needs two permissions:",
+        intro = "The \"Missed call\" trigger runs your macro when a call rings and you could not " +
+            "answer: show a reminder, switch the sound mode, or text the caller back. For that, " +
+            "TextFox needs two permissions:",
         points = listOf(
             "Phone state: lets TextFox notice that a call rang and was not answered.",
             "Call log access: Android only hands an app the caller's number through this " +
-                "permission. TextFox uses that one number to send your reply."
+                "permission. TextFox uses that one number to check the caller you set and, if " +
+                "the macro replies by SMS, to text that caller."
         ),
-        dataUse = "TextFox never reads your call history. The caller's number is used only to send " +
-            "your reply to that caller, and is not uploaded, sold or shared. Everything happens on " +
-            "your phone.",
+        dataUse = "TextFox never reads your call history. The caller's number is used only to run " +
+            "your macro, and is not uploaded, sold or shared. Everything happens on your phone.",
         onContinue = onContinue,
         onDecline = onDecline
     )

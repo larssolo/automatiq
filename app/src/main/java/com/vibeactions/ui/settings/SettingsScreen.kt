@@ -171,7 +171,9 @@ fun SettingsScreen(
                 Column {
                     NavRow(
                         Icons.Default.Checklist, "Phone setup",
-                        "SMS, notifications, exact alarms, battery" + if (isXiaomi()) ", Xiaomi" else "",
+                        // Texts are only mentioned once a macro uses them (see SmsAccess).
+                        (if (com.vibeactions.util.SmsAccess.inUse(context)) "SMS, notifications" else "Notifications") +
+                            ", exact alarms, battery" + if (isXiaomi()) ", Xiaomi" else "",
                         onOpenSetup
                     )
                     NavRow(Icons.Default.MonitorHeart, "Health check", "Next fire times and permission status", onOpenHealth)

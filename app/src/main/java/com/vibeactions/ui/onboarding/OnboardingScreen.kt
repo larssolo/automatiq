@@ -155,8 +155,11 @@ fun OnboardingScreen(onFinish: () -> Unit) {
         )
     }
 
-    // The core shrinks on the two content-heavy pages to make room for their controls.
-    val compact = presence(pos, 2) + presence(pos, 3)
+    // The core shrinks on the two content-heavy pages to make room for their controls, and on any
+    // other page whose text doesn't fit under the full-size core (a short screen, or a large font
+    // or display size). That second shrink is one-way, so it can't flip a page back and forth.
+    val fit = remember { List(PAGES) { Animatable(if (it == 2 || it == 3) 1f else 0f) } }
+    val compact = (0 until PAGES).fold(0f) { sum, page -> sum + presence(pos, page) * fit[page].value }
     val coreHeight = (290f - 120f * compact.coerceIn(0f, 1f)).dp
 
     ProvideAmbientPulse {
@@ -189,6 +192,9 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                     verticalAlignment = Alignment.Top
                 ) { page ->
                     val offset = (pager.currentPage - page) + pager.currentPageOffsetFraction
+                    val scroll = rememberScrollState()
+                    val overflows = scroll.maxValue > 0
+                    LaunchedEffect(overflows) { if (overflows) fit[page].animateTo(1f, tween(400)) }
                     Column(
                         Modifier
                             .fillMaxSize()
@@ -197,7 +203,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                                 translationX = offset * size.width * 0.35f
                                 alpha = 1f - abs(offset).coerceIn(0f, 1f)
                             }
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(scroll)
                             .padding(horizontal = 24.dp)
                     ) {
                         when (page) {
@@ -316,6 +322,7 @@ private fun Typewriter(full: String, active: Boolean, color: Color) {
     Spacer(Modifier.height(10.dp))
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WelcomePage(active: Boolean) {
     Typewriter("> textfox.init()", active, Primary)
@@ -327,7 +334,11 @@ private fun WelcomePage(active: Boolean) {
             "or send a text. Set it up once, and it just runs."
     )
     Spacer(Modifier.height(16.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Flows onto a second line on narrow screens instead of squeezing the last pill.
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         Pill(Icons.Default.PhoneAndroid, "On-device")
         Pill(Icons.Default.PersonOff, "No account")
         Pill(Icons.Default.Block, "No ads")
@@ -561,9 +572,9 @@ private fun InfoCard(title: String, text: String) {
 @Composable
 private fun DonePage(active: Boolean, smsOk: Boolean, permsOk: Boolean, aiState: String) {
     val lines = listOf(
-        // SMS access is asked for when the first macro that uses texts is saved, so "not yet" is
-        // the normal state here, not a fault.
-        (if (smsOk) "✓" else "·") + " sms access ......... " + if (smsOk) "granted" else "asked when needed",
+        // SMS access is asked for when the first macro that uses texts is saved, so it is only
+        // mentioned here when it's already there (a reinstall, or the guide replayed later).
+        if (smsOk) "✓ sms access ......... granted" else null,
         (if (permsOk) "✓" else "·") + " background ......... " + if (permsOk) "reliable" else "partial",
         (if (aiState == "skipped") "·" else "✓") + " gemini ............. " + aiState,
         // The trial, said up front: free for 30 days, then a one-time purchase.

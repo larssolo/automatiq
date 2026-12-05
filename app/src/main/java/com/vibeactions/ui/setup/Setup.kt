@@ -96,13 +96,18 @@ private fun granted(context: Context, perms: Array<String>) = perms.all {
     ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
 }
 
-fun setupSteps(context: Context): List<SetupStep> = buildList {
-    // SMS access is asked for in context, when a macro that sends or reacts to texts is saved (see
-    // the editor). It is listed here only once such a macro exists, or the access is already
-    // there, so a refusal can be repaired; a phone that only automates sound mode, reminders and
-    // webhooks is never asked for it.
+// SMS access is asked for in context, when a macro that sends or reacts to texts is saved (see the
+// editor). The SMS steps (Android's and Xiaomi's own SMS gate) are listed only once such a macro
+// exists, or the access is already there, so a refusal can be repaired; a phone that only
+// automates sound mode, reminders and webhooks is never asked about texts.
+fun setupSteps(context: Context): List<SetupStep> {
+    val smsInUse = SmsAccess.inUse(context)
+    return allSetupSteps(context).filter { SmsAccess.stepShown(it.id, smsInUse) }
+}
+
+private fun allSetupSteps(context: Context): List<SetupStep> = buildList {
     val smsPerms = arrayOf(Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS)
-    if (SmsAccess.used(context) || granted(context, smsPerms)) add(
+    add(
         SetupStep(
             "sms", Icons.Default.Sms, "Send & receive SMS",
             "For your macros that send texts or react to incoming ones.",

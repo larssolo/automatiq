@@ -1464,7 +1464,10 @@ private fun ActionSection(
                 SoundMode.entries.map { Triple(it, soundIcon(it), MacroActionRunner.soundModeLabel(it)) },
                 s.soundMode, accent, perRow = 3
             ) { m -> vm.update { it.copy(soundMode = m) } }
-            if (MacroActionRunner.needsDndAccess(s.soundMode)) {
+            // Every sound mode gets the card: Silent and Do Not Disturb always need the access, and
+            // Android also refuses Normal and Vibrate without it while the phone is on Silent or
+            // Do Not Disturb, which is just when a "find my phone" macro has to work.
+            run {
                 // Re-checked on resume: the user grants it in system settings and comes back.
                 var granted by remember { mutableStateOf(dndGranted(ctx)) }
                 val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
@@ -1476,7 +1479,7 @@ private fun ActionSection(
                     onDispose { owner.lifecycle.removeObserver(obs) }
                 }
                 if (!granted) {
-                    DndAccessCard {
+                    DndAccessCard(always = MacroActionRunner.needsDndAccess(s.soundMode)) {
                         runCatching {
                             ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
                         }
@@ -1519,7 +1522,7 @@ private fun dndGranted(ctx: android.content.Context) =
 /** "Needs permission" card in the style of the Phone setup rows, with a pulsing amber edge so it
  *  stands apart from the editor's ordinary buttons. The whole card is the tap target. */
 @Composable
-private fun DndAccessCard(onAllow: () -> Unit) {
+private fun DndAccessCard(always: Boolean, onAllow: () -> Unit) {
     val pulse = rememberInfiniteTransition(label = "dnd").animateFloat(
         0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "edge"
     )
@@ -1544,7 +1547,8 @@ private fun DndAccessCard(onAllow: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text("Do Not Disturb access", color = OnSurface, fontWeight = FontWeight.Medium, fontSize = 15.sp)
             Text(
-                "Needed to switch to this mode",
+                if (always) "Needed to switch to this mode"
+                else "Needed when the phone is on Silent or Do Not Disturb",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.5.sp
             )
         }
