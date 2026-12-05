@@ -1,10 +1,10 @@
-0	5.5	TextFox is a device-automation app: a trigger you choose, an action the phone performs
-5.5	17.5	SMS access: the app explains what it is used for before asking
-17.5	26.5	Then Android's own permission dialog: SEND_SMS · RECEIVE_SMS
-26.5	36.5	Macro 'Out of office': incoming SMS from a chosen sender or keyword → send SMS
-36.5	56.5	An incoming text fires the macro: RECEIVE_SMS → SEND_SMS (reply shown in Messages)
-56.5	66.5	Missed-call macro: the app explains call-log access before asking
-66.5	80	Android's permission dialogs: READ_PHONE_STATE · READ_CALL_LOG
-80	104	A missed call texts the caller back: READ_CALL_LOG → caller's number only
-104	121	The same macros drive other parts of the OS: sound mode / DND · notifications · network
-121	131.4	Every run is logged with delivery status
+0	6	TextFox automates the phone: the user picks a trigger and the action it runs
+6	22	The user builds a macro: WHEN an incoming SMS contains RING → DO switch sound mode to Normal
+22	34	SMS access is explained in the app first, then requested: RECEIVE_SMS · SEND_SMS
+34	48	RECEIVE_SMS as a trigger: the text "RING" switches the phone's sound mode (audio)
+48	64	Time trigger → Do Not Disturb turns on (notification policy)
+64	82	SEND_SMS as an action: a time trigger sends the user's own text (shown in Messages)
+82	96	Missed-call trigger: call-log access is explained in the app, then requested: READ_CALL_LOG
+96	116	READ_CALL_LOG: a missed call shows a reminder and texts the caller back (caller's number only)
+116	126	One tap → web request to the user's smart home (network)
+126	136	Every run is logged: sound mode, Do Not Disturb, texts, reminder, web request
