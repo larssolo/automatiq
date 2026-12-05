@@ -375,6 +375,16 @@ func at(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int = 0) -> Date {
         #expect(Macro.replyMacro(in: stored.macros, sender: "+4511", body: "Hi") == nil)
         #expect(StoredMacros.load(from: url.appendingPathExtension("missing")).macros.isEmpty)
     }
+
+    /// A macro from an Android backup that reacts to a text with a reminder is not an auto-reply:
+    /// its text is for the user and must not be sent to whoever texted.
+    @Test func aNonTextActionIsNeverUsedAsAReply() {
+        var reminder = Macro(id: "n", name: "Call back", triggerType: .incoming, recipients: [], messageBody: "Call them back")
+        reminder.actionType = .reminder
+        let reply = Macro(id: "r", name: "Away", triggerType: .incoming, recipients: [], messageBody: "Back Monday")
+        #expect(Macro.replyMacro(in: [reminder], sender: "+4511", body: "Hi") == nil)
+        #expect(Macro.replyMacro(in: [reminder, reply], sender: "+4511", body: "Hi")?.id == "r")
+    }
 }
 
 @Suite struct GeminiTests {

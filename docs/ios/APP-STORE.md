@@ -22,6 +22,20 @@ Appen er oprettet i App Store Connect under navnet **TextFox**. Apple ID'et er 6
 5. App Privacy: se afsnit 3 nedenfor.
 6. Version 1.0 → App Review Information: kontaktperson med telefonnummer.
 
+## Gennemgang 5. december 2026 (før TestFlight-build 3)
+
+Koden er læst igennem, og kernepakken `TextFoxCore` er bygget og testet (52 tests grønne). Selve appen kan kun bygges i Xcode, så byg og prøv den på telefonen, før den sendes op.
+
+**Rettet:**
+- `Macro.replyMacro` svarer nu kun med makroer, hvis handling er en sms. Android 1.10.0 lader en indgående sms vise en påmindelse eller kalde en webhook; uden rettelsen ville sådan en makro fra en backup få sin tekst sendt som autosvar.
+- Privacy manifestet oplyser nu "Other User Content" (AI-rapporterne), så det svarer til privatlivsetiketten i afsnit 3.
+- Appen har fået capability'en **Time Sensitive Notifications**. Notifikationerne var allerede markeret time-sensitive i koden, men uden capability'en leverer iOS dem som almindelige, og så bliver de holdt tilbage af Fokus. Hvis arkivet fejler på signering, så slå capability'en til for App ID'et (automatisk signering gør det normalt selv).
+
+**Ikke rettet — skal du tage stilling til:**
+- **Early bird-koden (TEXTFOX50) er en risiko ved Apples gennemgang.** Retningslinje 3.1.1 forbyder egne mekanismer til at låse køb op, og et kodefelt i appen bliver ofte afvist, selv om købet går gennem StoreKit. Det sikre valg er Apples egne tilbudskoder (offer codes) i App Store Connect og ingen kodefelt i appen. Tjek, om tilbudskoder kan bruges til engangskøb på din konto.
+- En makro fra Android med "indgående sms → påmindelse/webhook" kører ikke på iPhone. Åbner og gemmer man den i iPhone-editoren, bliver den til et sms-autosvar. Det rammer kun backups fra Android 1.10.0 eller nyere.
+- `NSLocationAlwaysAndWhenInUseUsageDescription` står i Info.plist, men appen beder kun om "When In Use". Den kan blive stående; Apple kan spørge til den.
+
 ## 1. Opret appen
 
 App Store Connect → Apps → **+** → New App:
