@@ -35,6 +35,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vibeactions.ui.common.SmsDisclosureDialog
+import com.vibeactions.util.SmsAccess
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -96,19 +97,24 @@ private fun granted(context: Context, perms: Array<String>) = perms.all {
 }
 
 fun setupSteps(context: Context): List<SetupStep> = buildList {
-    add(
+    // SMS access is asked for in context, when a macro that sends or reacts to texts is saved (see
+    // the editor). It is listed here only once such a macro exists, or the access is already
+    // there, so a refusal can be repaired; a phone that only automates sound mode, reminders and
+    // webhooks is never asked for it.
+    val smsPerms = arrayOf(Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS)
+    if (SmsAccess.used(context) || granted(context, smsPerms)) add(
         SetupStep(
             "sms", Icons.Default.Sms, "Send & receive SMS",
-            "The core of everything — without it nothing is sent.",
+            "For your macros that send texts or react to incoming ones.",
             "Tap \"Allow\"",
-            permissions = arrayOf(Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS)
+            permissions = smsPerms
         )
     )
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         add(
             SetupStep(
                 "notifications", Icons.Default.Notifications, "Notifications",
-                "See what was sent, and approve AI replies.",
+                "See what ran, get your reminders, and approve AI replies.",
                 "Tap \"Allow\"",
                 permissions = arrayOf(Manifest.permission.POST_NOTIFICATIONS)
             )
@@ -118,7 +124,7 @@ fun setupSteps(context: Context): List<SetupStep> = buildList {
         add(
             SetupStep(
                 "exact_alarm", Icons.Default.Alarm, "Exact alarms",
-                "Sends at 08:30 — not 08:41.",
+                "Runs at 08:30 — not 08:41.",
                 "Switch on \"Allow setting alarms and reminders\", then go back",
                 intent = { Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkgUri(it)) },
                 check = { it.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true }

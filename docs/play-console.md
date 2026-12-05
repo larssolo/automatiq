@@ -21,7 +21,7 @@ Udkast til alt, der skal udfyldes i Play Console for `app.kodekid.automatiq`. Te
 
 | Felt | Værdi |
 |---|---|
-| App name | `TextFox — SMS Automation` (maks 30 tegn) |
+| App name | `TextFox: Phone Automation` (maks 30 tegn). Dansk: `TextFox: Telefonautomatik` |
 | Default language | English (United States) |
 | App or game | App |
 | Free or paid | Free |
@@ -30,52 +30,25 @@ Udkast til alt, der skal udfyldes i Play Console for `app.kodekid.automatiq`. Te
 
 ## 2. Butiksside (Main store listing)
 
-**Short description** (maks 80 tegn):
-```
-Automate texts, sound mode, reminders and webhooks — right on your phone.
-```
+Teksterne ligger i `store/listing/en-US.txt` og `store/listing/da-DK.txt` (titel, kort og fuld beskrivelse). De er skrevet om den 5. dec. 2026: butikssiden skal vise en automatiseringsapp, hvor sms er én af flere handlinger, og den har et afsnit, der forklarer hver tilladelse.
 
-**Full description** (maks 4000 tegn):
-```
-TextFox puts your phone on autopilot.
+**Grafik — skal laves om til 1.10.0.** De gamle billeder handlede kun om sms og var en del af grunden til afvisningerne.
 
-Set up a macro once — when it should run and what it should do — and TextFox takes care of it. Everything runs on your phone: no account, no ads.
+Feature graphic 1024×500:
+- Overskrift: `Your phone, on autopilot.` (uændret)
+- Undertekst: `Pick a trigger. Pick an action. TextFox runs it — sound mode, reminders, smart home and texts.`
+- De tre bobler: `22:00 → Do Not Disturb` · `Text "RING" → sound on` · `Car connects → "On my way"`
+- Piller: `on-device` · `no account` · `no ads`
 
-FOUR WAYS TO TRIGGER A MACRO
-• Schedule — at 08:30 on weekdays, every second week, on 1–2 random days, until a date you choose
-• One tap — from the list or a home-screen widget
-• Incoming text — when a message from a chosen sender or with a keyword arrives
-• Missed call — when you can't pick up
+Screenshots 1080×1920 (rigtige skærmbilleder fra 1.10.0, i denne rækkefølge):
 
-FOUR THINGS A MACRO CAN DO
-• Send a text — to one or many recipients, or reply to the sender or caller
-• Change sound mode — Normal, Vibrate, Silent or Do Not Disturb
-• Show a reminder — a notification with your own text
-• Call a web address — trigger your smart home (Home Assistant, IFTTT and more)
-
-MADE FOR REAL LIFE
-• Multiple recipients per macro, with contact names
-• Message variables like {dato}, {tid}, {ugedag} and {modtager}
-• Random send time and random days, so it never feels robotic
-• Folders with a master switch
-• Quiet hours for auto-replies
-• Delivery status and a full log of everything that ran
-• Export and import backups
-
-OPTIONAL AI (GOOGLE GEMINI)
-Bring your own free Gemini API key and let AI write auto-replies, fresh variations of your scheduled texts, or suggestions for a new message. Approve each AI text before it's sent — or ask for a new suggestion right from the notification. AI is off until you add a key and agree to send text to Google, and you can report any AI text that's wrong or offensive right in the app.
-
-SET UP IN A MINUTE
-A guided setup walks you through every permission Android (and Xiaomi, Redmi and POCO phones) need for reliable background automation — one tap, and it tells you exactly what to switch on.
-
-PRIVACY
-Your macros, contacts and messages stay on your phone. Data only leaves it when you use an AI feature (sent directly to Google with your own key), report an AI text, or when a macro calls a web address you set up yourself.
-```
-
-**Grafik** (klar i `store/`, se `store/README.md`):
-- [x] App-ikon 512×512: `store/icon-512.png`
-- [x] Feature graphic 1024×500: `store/feature-1024x500.png`
-- [x] 5 telefon-skærmbilleder 1080×1920: `store/screenshots/01-…05-*.jpg`
+| # | Kicker | Overskrift | Undertekst | Skærmbillede |
+|---|---|---|---|---|
+| 1 | `> textfox` | Your phone, on autopilot. | Triggers you choose. Actions your phone runs on its own. | Makrolisten med makroer af forskellig slags (lyd, påmindelse, webhook, sms) |
+| 2 | `// triggers` | Pick a trigger. | A time, one tap, Bluetooth, an incoming text or a missed call. | Editoren: WHEN med alle fem udløsere |
+| 3 | `// actions` | Pick what it does. | Sound mode, Do Not Disturb, reminders, smart-home calls or a text. | Editoren: DO THIS med Sound mode valgt |
+| 4 | `// permissions` | Asks only for what a macro needs. | And explains why first. | Appens forklaring om sms eller opkaldsliste |
+| 5 | `// log` | Everything it did, in one log. | Every run with its result. | Loggen med kørsler af forskellig slags |
 
 **Kategori:** Tools · **Kontakt-e-mail:** `hello@textfox.app` · **Privatlivspolitik:** URL fra afsnit 0.
 
@@ -130,35 +103,14 @@ Nej til alle.
 
 Appen er ikke standard-SMS-app. Vælg undtagelsen **Device automation**. Googles ordlyd: *"apps that enable the user to automate repetitive actions across multiple areas of the OS, based on one or more conditions (triggers) set by the user"* — teksten nedenfor er skrevet til netop den formulering.
 
-**Core functionality:**
-```
-TextFox is a device-automation app. The user builds "macros": a trigger they choose and an action the phone then performs automatically.
+**Vejledning til gennemgangen** (maks 500 tegn): `docs/declaration-video/review-notes.txt`.
 
-Triggers: a time schedule (alarms), a one-tap/home-screen widget, an incoming SMS from a chosen sender or containing a keyword, or a missed or declined call.
-Actions: change the phone's sound mode or Do Not Disturb, show a reminder notification, call a web address (for example to control smart-home devices), or send an SMS.
+**Video:** `docs/declaration-video/SHOTLIST.md` (v3, optaget på 1.10.0). Den viser en sms, der skifter lydprofil, et klokkeslæt, der slår Forstyr ikke til, et klokkeslæt, der sender en sms, og et mistet opkald, der giver en påmindelse og et sms-svar. De tidligere videoer er afvist: 22. nov. (viste ikke tilladelserne), 2. dec. (360p, ingen forklaring i appen) og 5. dec. (viste kun sms → sms).
 
-Triggers and actions therefore span several areas of the OS — alarms, telephony, messaging, audio and notification policy, notifications and the network. SMS and Call Log access is only used for the macros the user creates:
-
-- SEND_SMS: the "Send SMS" action sends the user's own message to recipients the user picked, or replies to the sender/caller of a trigger the user set up.
-- RECEIVE_SMS: the "incoming SMS" trigger detects messages that match the user's sender/keyword condition so the macro can run.
-- READ_CALL_LOG: the "missed call" trigger. On Android 9+ the caller's number in the phone-state broadcast is only provided with this permission; it is used only to reply to that caller. The call log is not read, stored or uploaded.
-
-SMS and call data is processed on the device and never uploaded, sold or shared — with one user-controlled exception: if the user turns on the optional AI reply feature and explicitly consents in the app, the text of the incoming message is sent to Google's Gemini API with the user's own API key to write the reply. Without these permissions the SMS and call triggers/actions cannot work; Android offers no alternative API for automated SMS.
-```
-**Video** (YouTube, unlisted, 53 sek, 1080×1920): `declaration-device-automation.mp4` (se `store/README.md`), optaget på `play`-bundlen 1.8 (versionCode 9), så appnavnet og systemdialogerne siger TextFox. Statuslinjens ur og loggen viser samme tid, der er ingen musemarkør (kun synlige tryk), og alle numre er fiktive 555-01xx-numre. Hvert trin har en engelsk tekst øverst:
-1. Makrolisten med 6 makroer: SMS, auto-svar, ubesvaret opkald, lyd, påmindelse og webhook. *"TextFox: macros the user builds"*
-2. Phone setup → "1. Send & receive SMS" → systemdialogen → Allow. *SEND_SMS · RECEIVE_SMS*
-3. "Out of office" åbnes: WHEN = Auto-reply med afsender- og nøgleordsbetingelsen, og svarteksten under REPLY. *incoming SMS (condition) → send SMS*
-4. En SMS kommer ind → notifikationen → Messages-tråden, hvor auto-svaret står som sendt. *RECEIVE_SMS → SEND_SMS*
-5. "Missed call text-back" åbnes → dialogerne for opkaldslog og telefon → Allow → WHEN = Missed call og svarteksten. *READ_PHONE_STATE · READ_CALL_LOG*
-6. Et opkald ringer og bliver ikke besvaret → notifikationerne "Sent: Missed call text-back" og "Missed call" (… 7 s senere) → Messages-tråden med svaret. *READ_CALL_LOG → caller's number only*
-7. Pills (påmindelse), Ping (webhook) og Quiet mode (lydløs) køres fra listen, og påmindelsen ses i notifikationspanelet. *sound mode · notifications · network*
-8. Loggen: alle 5 kørsler SUCCESS, og "Delivered" på begge SMS'er.
-
-YouTube-indstillinger: **Unlisted**, "No, it's not made for kids", ingen monetisering, ingen aldersbegrænsning, indlejring tilladt. Titel: "TextFox — SMS & Call Log declaration (device automation)". - [ ] **Upload den nye TextFox-video** og indsæt linket her og i Play Console. Det gamle link (https://www.youtube.com/watch?v=eEs4n2vKViU, uploadet 22. okt. 2026) viser navnet Automatiq. YouTube viser den som Short, fordi den er lodret og under 60 s, men watch-linket virker som en almindelig video.
+**Historik:** se `docs/declaration-video/CLAUDE-CLI.md` for, hvad der blev ændret i appen efter den tredje afvisning.
 
 ### 4.2 Foreground service
-**Ikke relevant for Play-versionen.** Opladning/Bluetooth/Wi-Fi-triggerne (og tjenesten bag dem) er kun med i den delbare APK. Play-bundlen har ingen foreground service-type at erklære.
+**Ikke relevant for Play-versionen.** Opladning- og Wi-Fi-triggerne (og tjenesten bag dem) er kun med i den delbare APK. Bluetooth-triggeren er med i Play fra 1.10.0, men bruger en manifest-receiver og ingen tjeneste. Play-bundlen har ingen foreground service-type at erklære.
 
 ### 4.3 Exact alarms (`SCHEDULE_EXACT_ALARM`)
 Hvis konsollen spørger:

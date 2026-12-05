@@ -42,7 +42,13 @@ public struct StoredMacros: Decodable, Sendable {
 
 public extension Macro {
     /// The macro that answers an incoming text, if any: enabled auto-replies whose filters match.
+    /// Only macros whose action is a text count. On Android (1.10+) an incoming text can also switch
+    /// the sound mode, show a reminder or call a webhook; such a macro arrives here through a backup,
+    /// and its text (a reminder for the user, a request body) must never go out as a reply.
     static func replyMacro(in macros: [Macro], sender: String, body: String) -> Macro? {
-        macros.first { $0.enabled && $0.triggerType == .incoming && $0.matchesIncoming(sender: sender, body: body) }
+        macros.first {
+            $0.enabled && $0.triggerType == .incoming && $0.actionType == .sms &&
+                $0.matchesIncoming(sender: sender, body: body)
+        }
     }
 }

@@ -37,6 +37,9 @@ targets:
       path: TextFox/TextFox.entitlements
       properties:
         com.apple.security.application-groups: [group.app.kodekid.textfox]
+        # The send notifications are marked time-sensitive (Scheduler.swift). Without this
+        # capability iOS quietly delivers them as ordinary ones, which a Focus holds back.
+        com.apple.developer.usernotifications.time-sensitive: true
     info:
       path: TextFox/Info.plist
       properties:

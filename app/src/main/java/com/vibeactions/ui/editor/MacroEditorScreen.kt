@@ -58,6 +58,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.vibeactions.BuildConfig
 import com.vibeactions.ui.common.CallLogDisclosureDialog
+import com.vibeactions.ui.common.SmsDisclosureDialog
+import com.vibeactions.util.SmsAccess
 import com.vibeactions.ui.common.ReportAiButton
 import com.vibeactions.ui.common.rememberAiConsentGate
 import com.vibeactions.util.AiReportSource
@@ -203,7 +205,34 @@ fun MacroEditorScreen(
 
     val accent = androidx.compose.ui.graphics.Color(s.cardColor)
     val replyTrigger = s.triggerType == TriggerType.INCOMING || s.triggerType == TriggerType.MISSED_CALL
+    // An incoming text or a missed call can run any action; with the SMS action it's a reply.
+    val smsReply = replyTrigger && s.effectiveAction == ActionType.SMS
     var menuOpen by remember { mutableStateOf(false) }
+
+    // SMS access is asked for in context: only when the user saves a macro that sends or reacts to
+    // texts, and only after the in-app disclosure (Play's prominent-disclosure rule). The macro is
+    // saved whatever Android's dialog answers; a refusal shows up as an open step in Phone setup.
+    var showSmsDisclosure by remember { mutableStateOf(false) }
+    val smsPermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { vm.save(onDone) }
+    fun saveMacro() {
+        val smsPerms = arrayOf(Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS)
+        val missing = smsPerms.any {
+            ContextCompat.checkSelfPermission(ctx, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (s.needsSmsAccess) SmsAccess.markUsed(ctx)
+        if (s.needsSmsAccess && missing) showSmsDisclosure = true else vm.save(onDone)
+    }
+    if (showSmsDisclosure) {
+        SmsDisclosureDialog(
+            onContinue = {
+                showSmsDisclosure = false
+                smsPermLauncher.launch(arrayOf(Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS))
+            },
+            onDecline = { showSmsDisclosure = false }
+        )
+    }
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -216,7 +245,7 @@ fun MacroEditorScreen(
                 navigationIcon = { TextButton(onClick = onCancel) { Text("Cancel") } },
                 actions = {
                     Button(
-                        enabled = s.canSave, onClick = { vm.save(onDone) },
+                        enabled = s.canSave, onClick = { saveMacro() },
                         contentPadding = PaddingValues(horizontal = 20.dp)
                     ) { Text("Save") }
                     // Duplicate/Delete are rare, so they live in an overflow menu instead of
@@ -315,7 +344,10 @@ fun MacroEditorScreen(
                 val triggers = TriggerType.entries.filter {
                     s.triggerType == it ||
                         (it != TriggerType.LOCATION || BuildConfig.LOCATION_TRIGGER) &&
-                        (it !in STATE_TRIGGERS || BuildConfig.DEVICE_TRIGGERS)
+                        (it !in STATE_TRIGGERS || BuildConfig.DEVICE_TRIGGERS ||
+                            // Bluetooth needs no monitor service: Android delivers its connect and
+                            // disconnect broadcasts to BluetoothTriggerReceiver directly.
+                            it == TriggerType.BLUETOOTH)
                 }
                 ChoiceTiles(
                     options = triggers.map { Triple(it, triggerIcon(it), triggerLabel(it)) },
@@ -806,7 +838,9 @@ fun MacroEditorScreen(
                     )
                 }
 
-                Text(
+                // Only the monitor service shows that notification; without it (Play build,
+                // Bluetooth only) there is nothing to announce.
+                if (BuildConfig.DEVICE_TRIGGERS) Text(
                     "While enabled, a quiet \"watching for triggers\" notification keeps this working in the background.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
@@ -818,7 +852,7 @@ fun MacroEditorScreen(
                     value = s.matchSender,
                     onValueChange = { v -> vm.update { it.copy(matchSender = v) } },
                     label = { Text("From caller (optional)") },
-                    supportingText = { Text("Leave blank to text every missed caller back") },
+                    supportingText = { Text("Leave blank for every missed caller") },
                     trailingIcon = {
                         IconButton(onClick = { pickContact(-1) }) {
                             Icon(Icons.Default.Person, contentDescription = "Pick contact", tint = OnSurface)
@@ -834,7 +868,7 @@ fun MacroEditorScreen(
                     value = s.matchSender,
                     onValueChange = { v -> vm.update { it.copy(matchSender = v) } },
                     label = { Text("From sender (optional)") },
-                    supportingText = { Text("Leave blank to reply to anyone") },
+                    supportingText = { Text("Leave blank for any sender") },
                     trailingIcon = {
                         IconButton(onClick = { pickContact(-1) }) {
                             Icon(Icons.Default.Person, contentDescription = "Pick contact", tint = OnSurface)
@@ -847,7 +881,7 @@ fun MacroEditorScreen(
                     value = s.matchKeyword,
                     onValueChange = { v -> vm.update { it.copy(matchKeyword = v) } },
                     label = { Text("If message contains (optional)") },
-                    supportingText = { Text("Leave blank to reply to any message") },
+                    supportingText = { Text("Leave blank for any message") },
                     keyboardOptions = SentenceKeyboard,
                     singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
@@ -855,11 +889,10 @@ fun MacroEditorScreen(
             }
 
             // ── What it does ─────────────────────────────────────────────────────────────
-            // Reply triggers always answer by SMS, so they don't get a choice.
-            if (!replyTrigger) {
-                EditorSection(Icons.Default.PlayArrow, "DO THIS", accent) {
-                    ActionSection(s, vm, accent)
-                }
+            // Every trigger can run every action. With an incoming text or a missed call the SMS
+            // action is a reply to the sender or caller.
+            EditorSection(Icons.Default.PlayArrow, "DO THIS", accent) {
+                ActionSection(s, vm, accent, reply = replyTrigger)
             }
 
             // ── Recipients ───────────────────────────────────────────────────────────────
@@ -938,7 +971,7 @@ fun MacroEditorScreen(
                     )
                 }
                 }
-            } else if (replyTrigger) {
+            } else if (smsReply) {
                 Hint(
                     "The reply goes back to whoever " +
                         (if (s.triggerType == TriggerType.INCOMING) "texted you." else "called you."),
@@ -948,11 +981,11 @@ fun MacroEditorScreen(
 
             // ── Message ──────────────────────────────────────────────────────────────────
             if (s.effectiveAction != ActionType.SOUND) {
-                val tokens = if (replyTrigger) TEMPLATE_TOKENS + SENDER_TOKEN else TEMPLATE_TOKENS
+                val tokens = if (smsReply) TEMPLATE_TOKENS + SENDER_TOKEN else TEMPLATE_TOKENS
                 EditorSection(
                     Icons.Default.ChatBubbleOutline,
                     when {
-                        replyTrigger -> "REPLY"
+                        smsReply -> "REPLY"
                         s.effectiveAction == ActionType.REMINDER -> "REMINDER TEXT"
                         s.effectiveAction == ActionType.WEBHOOK -> "REQUEST BODY"
                         else -> "MESSAGE"
@@ -1017,10 +1050,10 @@ fun MacroEditorScreen(
                         val sampleRecipient by produceState(firstRecipient, firstRecipient) {
                             value = firstRecipient?.let { vm.recipientName(it) }
                         }
-                        val preview = remember(s.message, s.name, replyTrigger, sampleRecipient) {
+                        val preview = remember(s.message, s.name, smsReply, sampleRecipient) {
                             // Reply macros fill {afsender} with the counterparty; show a sample number so the
                             // preview isn't a literal {afsender}. Non-reply macros have no counterparty.
-                            val sampleSender = if (replyTrigger) "12345678" else null
+                            val sampleSender = if (smsReply) "12345678" else null
                             expandTemplate(
                                 s.message, LocalDateTime.now(), s.name.ifBlank { "macro" },
                                 sender = sampleSender, recipientName = sampleRecipient
@@ -1032,8 +1065,8 @@ fun MacroEditorScreen(
             }
 
             // ── AI ───────────────────────────────────────────────────────────────────────
-            val aiAvailable = s.triggerType == TriggerType.INCOMING ||
-                (s.triggerType == TriggerType.SCHEDULED && s.effectiveAction == ActionType.SMS)
+            val aiAvailable = s.effectiveAction == ActionType.SMS &&
+                (s.triggerType == TriggerType.INCOMING || s.triggerType == TriggerType.SCHEDULED)
             if (aiAvailable) {
                 val isReply = s.triggerType == TriggerType.INCOMING
                 EditorSection(Icons.Default.AutoAwesome, if (isReply) "AI REPLY" else "AI VARIATION", accent, trailing = {
@@ -1073,7 +1106,7 @@ fun MacroEditorScreen(
 
             // Reply macros (auto-reply / missed call) send to the incoming counterparty, so a manual
             // test-send has no recipient and would be a silent no-op — hide it for those.
-            if (macroId != null && onSend != null && !replyTrigger) {
+            if (macroId != null && onSend != null && !smsReply) {
                 FilledTonalButton(
                     onClick = onSend,
                     modifier = Modifier.fillMaxWidth().height(52.dp)
@@ -1372,7 +1405,7 @@ private fun intervalLabel(n: Int): String = if (n <= 1) "Every week" else "Every
 private fun triggerLabel(type: TriggerType): String = when (type) {
     TriggerType.SCHEDULED -> "Scheduled"
     TriggerType.MANUAL -> "Manual"
-    TriggerType.INCOMING -> "Auto-reply"
+    TriggerType.INCOMING -> "Incoming SMS"
     TriggerType.LOCATION -> "Location"
     TriggerType.CHARGING -> "Charging"
     TriggerType.BLUETOOTH -> "Bluetooth"
@@ -1414,9 +1447,16 @@ private fun soundIcon(mode: SoundMode) = when (mode) {
 /** Action picker plus the settings of the chosen non-SMS action. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ActionSection(s: EditorState, vm: MacroEditorViewModel, accent: androidx.compose.ui.graphics.Color) {
+private fun ActionSection(
+    s: EditorState, vm: MacroEditorViewModel, accent: androidx.compose.ui.graphics.Color,
+    /** Incoming-SMS and missed-call triggers: the SMS action answers the sender or caller. */
+    reply: Boolean = false
+) {
     val ctx = LocalContext.current
-    ChoiceTiles(ACTION_OPTIONS, s.actionType, accent) { type -> vm.update { it.copy(actionType = type) } }
+    val options = if (reply) ACTION_OPTIONS.map {
+        if (it.first == ActionType.SMS) Triple(it.first, it.second, "Reply by SMS") else it
+    } else ACTION_OPTIONS
+    ChoiceTiles(options, s.actionType, accent) { type -> vm.update { it.copy(actionType = type) } }
     when (s.actionType) {
         ActionType.SOUND -> {
             Text("Switch the phone to", color = OnSurface, style = MaterialTheme.typography.bodyLarge)

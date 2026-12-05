@@ -1,0 +1,53 @@
+TITLE
+TextFox: Phone Automation
+
+SHORT
+Automate your phone: sound mode, reminders, smart-home calls and texts.
+
+FULL
+TextFox is a phone-automation app. You build macros: a trigger you choose, and an action your phone then performs on its own. Everything runs on your phone — no account, no ads.
+
+FIVE TRIGGERS
+• Schedule — 08:30 on weekdays, every second week, on 1–2 random days, or once on a date you choose
+• One tap — from the list or a home-screen widget
+• Bluetooth — when your car, headphones or speaker connects or disconnects
+• Incoming text — from a sender you choose, or containing a keyword
+• Missed call — from anyone, or from a caller you choose
+
+FOUR ACTIONS
+• Change sound mode — Normal, Vibrate, Silent or Do Not Disturb
+• Show a reminder — a notification with your own text
+• Call a web address — trigger your smart home (Home Assistant, IFTTT and more)
+• Send a text — to people you pick, or back to the sender or caller
+
+Every trigger works with every action.
+
+WHAT PEOPLE AUTOMATE
+• Do Not Disturb at 22:00 every weeknight, and back to normal at 07:00
+• Phone muted somewhere in the house? Text it "RING" and the sound comes back on
+• The car's Bluetooth connects, and a web call opens the garage or a text says "On my way"
+• A missed call during a meeting: the caller gets a text, or you get a reminder to call back
+• A reminder to take your pills every evening
+• A good-morning text to the family, at a time that varies a little each day
+
+MADE FOR REAL LIFE
+• Folders with a master switch
+• Random time and random days, so a routine never feels robotic
+• Variables for date, time and weekday in reminders, web calls and texts
+• Quiet hours for automatic replies
+• A log of everything that ran, with delivery status for texts
+• Export and import backups
+
+PERMISSIONS, IN PLAIN WORDS
+TextFox asks for a permission only when a macro you build needs it, and explains why first.
+• SMS (send and receive) — only for macros that send a text or are triggered by an incoming one. TextFox does not read your old messages.
+• Call log and phone state — only for the missed-call trigger. Android gives an app the caller's number only with this permission. TextFox uses that one number to run your macro and never reads your call history.
+• Nearby devices — only for the Bluetooth trigger.
+• Do Not Disturb access — only for sound-mode macros.
+TextFox never sends a text you did not set up yourself.
+
+OPTIONAL AI (GOOGLE GEMINI)
+Bring your own free Gemini API key and let AI write replies, fresh variations of a scheduled text, or a suggestion for a new message. Approve each AI text before it is sent. AI is off until you add a key and agree to send text to Google, and you can report any AI text that is wrong or offensive right in the app.
+
+PRIVACY
+Your macros, contacts, texts and call details stay on your phone and are never sold or shared. Data only leaves it when you use an AI feature (sent directly to Google with your own key), report an AI text, or when a macro calls a web address you set up yourself.

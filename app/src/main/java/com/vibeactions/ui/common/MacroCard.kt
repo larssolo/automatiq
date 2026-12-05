@@ -214,7 +214,7 @@ fun MacroCard(
                     onClick = { menuExpanded = false; onCopy() }
                 )
                 DropdownMenuItem(
-                    text = { Text("Send now") },
+                    text = { Text(if (macro.actionType == ActionType.SMS) "Send now" else "Run now") },
                     leadingIcon = { Icon(Icons.Default.Send, contentDescription = null) },
                     onClick = { menuExpanded = false; onSend() }
                 )
@@ -279,7 +279,7 @@ private fun triggerSummary(macro: Macro): String = when (macro.triggerType) {
         }
     }
     TriggerType.INCOMING -> buildString {
-        append("Auto-reply")
+        append(if (macro.actionType == ActionType.SMS) "Auto-reply" else "Incoming SMS")
         if (!macro.matchSender.isNullOrBlank()) append(" · ${maskPhone(macro.matchSender)}")
     }
     TriggerType.LOCATION -> buildString {

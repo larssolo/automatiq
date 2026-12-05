@@ -33,7 +33,7 @@ class HealthViewModel @Inject constructor(
                 when (m.triggerType) {
                     TriggerType.SCHEDULED -> scheduledHealth(m)
                     TriggerType.LOCATION -> MacroHealth(m.name, "Location", null)
-                    TriggerType.INCOMING -> MacroHealth(m.name, "Auto-reply", null)
+                    TriggerType.INCOMING -> MacroHealth(m.name, "Incoming SMS", null)
                     TriggerType.MANUAL -> MacroHealth(m.name, "Manual", null)
                     TriggerType.CHARGING -> MacroHealth(m.name, "On charging", null)
                     TriggerType.BLUETOOTH -> MacroHealth(m.name, "On Bluetooth", null)

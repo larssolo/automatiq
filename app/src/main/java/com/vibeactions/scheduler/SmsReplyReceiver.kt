@@ -32,7 +32,8 @@ class SmsReplyReceiver : BroadcastReceiver() {
         // just produce a radio failure (and, for AI macros, a wasted Gemini call).
         if (sender.none { it.isDigit() }) return
         // Quiet hours: hold ALL auto-replies (including AI approval prompts) and answer just after
-        // the window ends. Scheduled and manual sends are unaffected.
+        // the window ends. Scheduled and manual sends are unaffected, and so are macros that react
+        // to the text with another action (sound mode, reminder, webhook): those run right away.
         if (AppSettings.quietHoursEnabled(context) && isWithinQuietHours(
                 LocalTime.now(),
                 AppSettings.quietStartMinute(context),
@@ -44,8 +45,16 @@ class SmsReplyReceiver : BroadcastReceiver() {
             val pending = goAsync()
             try {
                 DeferredReplyWorker.enqueue(context, DeferredReplyWorker.KIND_SMS, sender, body)
-            } finally {
+            } catch (e: Exception) {
                 pending.finish()
+                return
+            }
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    router.handleSms(sender, body, ReplyScope.ACTIONS)
+                } finally {
+                    pending.finish()
+                }
             }
             return
         }

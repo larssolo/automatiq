@@ -1,0 +1,53 @@
+TITLE
+TextFox: Telefonautomatik
+
+SHORT
+Automatiser telefonen: lydprofil, påmindelser, smart home-kald og sms'er.
+
+FULL
+TextFox er en app til at automatisere din telefon. Du bygger makroer: en udløser, du vælger, og en handling, telefonen så udfører af sig selv. Alt kører på din telefon — ingen konto, ingen reklamer.
+
+FEM UDLØSERE
+• Tidsplan — 08:30 på hverdage, hver anden uge, på 1–2 tilfældige dage eller én gang på en dato, du vælger
+• Ét tryk — fra listen eller en widget på startskærmen
+• Bluetooth — når bilen, høretelefonerne eller højttaleren forbinder eller afbryder
+• Indgående sms — fra en afsender, du vælger, eller med et nøgleord
+• Mistet opkald — fra alle eller fra en bestemt person
+
+FIRE HANDLINGER
+• Skift lydprofil — Normal, Vibration, Lydløs eller Forstyr ikke
+• Vis en påmindelse — en notifikation med din egen tekst
+• Kald en webadresse — styr dit smart home (Home Assistant, IFTTT med flere)
+• Send en sms — til dem, du vælger, eller tilbage til afsenderen eller den, der ringede
+
+Alle udløsere kan bruges med alle handlinger.
+
+DET BRUGER FOLK DEN TIL
+• Forstyr ikke kl. 22:00 alle hverdage og tilbage til normal kl. 07:00
+• Ligger telefonen på lydløs et sted i huset? Send den en sms med "RING", så kommer lyden tilbage
+• Bilens Bluetooth forbinder, og et webkald åbner garagen, eller en sms siger "Jeg er på vej"
+• Et mistet opkald under et møde: den, der ringede, får en sms, eller du får en påmindelse om at ringe tilbage
+• En påmindelse om at tage dine piller hver aften
+• En godmorgen-sms til familien på et tidspunkt, der varierer lidt fra dag til dag
+
+LAVET TIL HVERDAGEN
+• Mapper med en hovedafbryder
+• Tilfældigt tidspunkt og tilfældige dage, så en rutine aldrig virker robotagtig
+• Variabler for dato, tid og ugedag i påmindelser, webkald og sms'er
+• Stilletid for automatiske svar
+• En log over alt, der er kørt, med leveringsstatus for sms'er
+• Eksport og import af backup
+
+TILLADELSER, KORT FORTALT
+TextFox beder kun om en tilladelse, når en makro, du bygger, har brug for den, og forklarer først hvorfor.
+• Sms (send og modtag) — kun til makroer, der sender en sms eller udløses af en indgående sms. TextFox læser ikke dine gamle beskeder.
+• Opkaldsliste og telefonstatus — kun til udløseren Mistet opkald. Android giver kun en app nummeret på den, der ringede, med denne tilladelse. TextFox bruger det ene nummer til at køre din makro og læser aldrig din opkaldshistorik.
+• Enheder i nærheden — kun til Bluetooth-udløseren.
+• Adgang til Forstyr ikke — kun til makroer, der skifter lydprofil.
+TextFox sender aldrig en sms, du ikke selv har sat op.
+
+VALGFRI AI (GOOGLE GEMINI)
+Brug din egen gratis Gemini API-nøgle, og lad AI skrive svar, nye variationer af en planlagt sms eller et forslag til en ny besked. Godkend hver AI-tekst, før den sendes. AI er slået fra, indtil du tilføjer en nøgle og siger ja til at sende tekst til Google, og du kan rapportere en AI-tekst, der er forkert eller stødende, direkte i appen.
+
+PRIVATLIV
+Dine makroer, kontakter, sms'er og opkaldsoplysninger bliver på din telefon og bliver aldrig solgt eller delt. Data forlader den kun, når du bruger en AI-funktion (sendes direkte til Google med din egen nøgle), rapporterer en AI-tekst, eller når en makro kalder en webadresse, du selv har sat op.

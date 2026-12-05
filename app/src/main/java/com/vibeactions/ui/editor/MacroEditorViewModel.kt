@@ -53,7 +53,7 @@ data class EditorState(
     val randomSpreadMinutes: Int = 5,
     /** SCHEDULED (repeating): send on only [randomDaysMin]–[randomDaysMax] random days of the
      *  selected ones each week. Values are kept while toggled off so turning it back on restores them. */
-    /** What the macro does. Reply triggers (auto-reply, missed call) always send SMS. */
+    /** What the macro does. Any trigger can run any action. */
     val actionType: ActionType = ActionType.SMS,
     val soundMode: SoundMode = SoundMode.SILENT,
     val webhookUrl: String = "",
@@ -83,9 +83,11 @@ data class EditorState(
     /** Non-blank numbers (blanks are ignored on save); at least one, and every non-blank one valid. */
     val cleanRecipients get() = recipients.map { it.trim() }.filter { it.isNotBlank() }
     val phoneValid get() = cleanRecipients.isNotEmpty() && cleanRecipients.all { isValidPhone(it) }
-    /** Reply triggers answer by SMS; everything else does the chosen action. */
-    val effectiveAction get() =
-        if (triggerType == TriggerType.INCOMING || triggerType == TriggerType.MISSED_CALL) ActionType.SMS else actionType
+    /** The action the macro runs. Every trigger can run every action: an incoming text or a missed
+     *  call can switch the sound mode, show a reminder or call a webhook as well as reply by SMS. */
+    val effectiveAction get() = actionType
+    /** True when the macro itself sends or reacts to text messages, so it needs SMS access. */
+    val needsSmsAccess get() = effectiveAction == ActionType.SMS || triggerType == TriggerType.INCOMING
     /** SMS and reminders need text; a webhook body is optional and sound needs none. */
     val messageValid get() = message.isNotBlank() ||
         (effectiveAction != ActionType.SMS && effectiveAction != ActionType.REMINDER)
