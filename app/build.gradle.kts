@@ -23,8 +23,8 @@ android {
         applicationId = "app.kodekid.automatiq"
         minSdk = 26
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.9.9"
+        versionCode = 20
+        versionName = "1.10.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -35,7 +35,8 @@ android {
         create("play") {
             dimension = "dist"
             buildConfigField("boolean", "LOCATION_TRIGGER", "false")
-            // Charging/Bluetooth/Wi-Fi need a specialUse foreground service — kept out of Play.
+            // Charging and Wi-Fi need a specialUse foreground service — kept out of Play. The
+            // Bluetooth trigger is in both builds: its broadcasts reach a manifest receiver.
             buildConfigField("boolean", "DEVICE_TRIGGERS", "false")
             // 30-day free trial, then a one-time Play purchase (billing/License.kt).
             buildConfigField("boolean", "PAYWALL", "true")

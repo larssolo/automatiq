@@ -7,6 +7,8 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.vibeactions.data.repository.MacroRepository
+import com.vibeactions.domain.model.ActionType
+import com.vibeactions.domain.model.Macro
 import com.vibeactions.domain.model.TriggerType
 import com.vibeactions.util.callerMatches
 import com.vibeactions.util.incomingMatches
@@ -14,6 +16,21 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/** Which of the matching macros a routed event may run. */
+enum class ReplyScope {
+    ALL,
+    /** Only macros that answer by SMS (what quiet hours hold back). */
+    REPLIES,
+    /** Only macros that do something else: sound mode, reminder, webhook. */
+    ACTIONS;
+
+    fun covers(macro: Macro) = when (this) {
+        ALL -> true
+        REPLIES -> macro.actionType == ActionType.SMS
+        ACTIONS -> macro.actionType != ActionType.SMS
+    }
+}
 
 /**
  * Routes an incoming event (SMS or missed call) to the macros that should reply to it. Shared by
@@ -27,17 +44,20 @@ class IncomingReplyRouter @Inject constructor(
     private val firer: MacroFirer
 ) {
     /** Fires every INCOMING macro matching [sender]/[body]: AI macros via [GeminiReplyWorker]
-     *  (off any receiver's goAsync budget), plain ones directly. */
-    suspend fun handleSms(sender: String, body: String) {
+     *  (off any receiver's goAsync budget), plain ones directly. [scope] limits the run to SMS
+     *  replies or to the other actions, which is how quiet hours hold replies but not actions. */
+    suspend fun handleSms(sender: String, body: String, scope: ReplyScope = ReplyScope.ALL) {
         val now = System.currentTimeMillis()
         pruneThrottle(now)
         repo.getEnabledByTrigger(TriggerType.INCOMING)
-            .filter { incomingMatches(it, sender, body) }
+            .filter { incomingMatches(it, sender, body) && scope.covers(it) }
             .forEach { macro ->
-                if (!claimThrottle(macro.id, sender, now)) return@forEach
+                // The throttle stops two auto-replying phones from ping-ponging; an action that
+                // sends nothing back can't loop, so it runs every time.
+                if (macro.actionType == ActionType.SMS && !claimThrottle(macro.id, sender, now)) return@forEach
                 // An expired trial sends nothing, so don't spend the user's Gemini quota writing
                 // a reply: fire() logs the blocked send instead.
-                if (macro.aiReplyEnabled && License.canRun(context)) {
+                if (macro.aiReplyEnabled && macro.actionType == ActionType.SMS && License.canRun(context)) {
                     // The event id identifies THIS incoming SMS: a WorkManager retry re-carries it
                     // (dedup works), while a later identical message mints a new id (and is
                     // answered again).
@@ -60,14 +80,15 @@ class IncomingReplyRouter @Inject constructor(
             }
     }
 
-    /** Fires every MISSED_CALL macro whose caller filter matches [number], texting the caller. */
-    suspend fun handleMissedCall(number: String) {
+    /** Fires every MISSED_CALL macro whose caller filter matches [number]: the SMS action texts
+     *  the caller back, any other action just runs. */
+    suspend fun handleMissedCall(number: String, scope: ReplyScope = ReplyScope.ALL) {
         val now = System.currentTimeMillis()
         pruneThrottle(now)
         repo.getEnabledByTrigger(TriggerType.MISSED_CALL)
-            .filter { callerMatches(it, number) }
+            .filter { callerMatches(it, number) && scope.covers(it) }
             .forEach { macro ->
-                if (!claimThrottle(macro.id, number, now)) return@forEach
+                if (macro.actionType == ActionType.SMS && !claimThrottle(macro.id, number, now)) return@forEach
                 firer.fire(macro.id, enforceOncePerDay = false, overrideRecipient = number)
             }
     }

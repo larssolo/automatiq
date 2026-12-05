@@ -5,12 +5,12 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
-    <!-- Device-state triggers (charging / Bluetooth / Wi-Fi) — also "full" only: they need a
-         specialUse foreground service, which Play would require a separate declaration for. -->
+    <!-- Charging and Wi-Fi triggers — "full" only: they need a specialUse foreground service,
+         which Play would require a separate declaration for. (Here the same service also watches
+         Bluetooth; the Play build gets Bluetooth from BluetoothTriggerReceiver instead.) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <!-- The Bluetooth permissions are in the main manifest: the Bluetooth trigger is in both builds. -->
 
     <application>
         <!-- Watches power/Bluetooth/Wi-Fi for state-trigger macros. Runs only while such a macro is

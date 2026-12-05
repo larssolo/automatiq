@@ -42,8 +42,9 @@ class DeferredReplyWorker @AssistedInject constructor(
         // in-memory and gone after a process death, so without this the deferred reply double-sends.
         if (!claimSend(applicationContext, kind, sender, body)) return Result.success()
         when (kind) {
-            KIND_CALL -> router.handleMissedCall(sender)
-            else -> router.handleSms(sender, body)
+            // The non-SMS actions already ran when the event came in; only the replies were held.
+            KIND_CALL -> router.handleMissedCall(sender, ReplyScope.REPLIES)
+            else -> router.handleSms(sender, body, ReplyScope.REPLIES)
         }
         return Result.success()
     }

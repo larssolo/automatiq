@@ -75,12 +75,15 @@ private data class Trigger(val icon: ImageVector, val name: String, val example:
 private val TRIGGERS = listOf(
     Trigger(Icons.Default.Schedule, "Schedule", "08:30 every weekday — or every 2nd week, until a date you pick."),
     Trigger(Icons.Default.TouchApp, "One tap", "Fire it from the list or a home-screen widget."),
-    Trigger(Icons.Default.Sms, "Auto-reply", "Answer incoming texts — with a fixed reply or an AI-written one."),
-    Trigger(Icons.AutoMirrored.Filled.PhoneMissed, "Missed call", "Text people back when you can't pick up."),
+    Trigger(Icons.Default.Sms, "Incoming text", "A text from a sender or with a keyword you choose — reply, or run any action."),
+    Trigger(Icons.AutoMirrored.Filled.PhoneMissed, "Missed call", "Text the caller back, or run another action, when you can't pick up."),
+    Trigger(Icons.Default.Bluetooth, "Bluetooth", "Your car, headphones or speaker connects or disconnects."),
     Trigger(Icons.Default.LocationOn, "Location", "Arriving at or leaving a place you choose."),
     Trigger(Icons.Default.BatteryChargingFull, "Device", "Charger plugged in, Bluetooth or Wi-Fi connects.")
 ).filter {
-    (it.name != "Location" || BuildConfig.LOCATION_TRIGGER) && (it.name != "Device" || BuildConfig.DEVICE_TRIGGERS)
+    (it.name != "Location" || BuildConfig.LOCATION_TRIGGER) && (it.name != "Device" || BuildConfig.DEVICE_TRIGGERS) &&
+        // The full build's "Device" entry already covers Bluetooth.
+        (it.name != "Bluetooth" || !BuildConfig.DEVICE_TRIGGERS)
 }
 
 private val NUMBER_WORDS = listOf("Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven")
@@ -318,10 +321,10 @@ private fun WelcomePage(active: Boolean) {
     Typewriter("> textfox.init()", active, Primary)
     Title("Your phone,\non autopilot.")
     Body(
-        "TextFox sends text messages for you — on a schedule, as a reply" +
-            (if (BuildConfig.LOCATION_TRIGGER) ", when you miss a call or when you arrive somewhere. "
-            else " or when you miss a call. ") +
-            "Set it up once, and it just runs."
+        "TextFox automates your phone. Pick a trigger — a time, one tap, an incoming text, a missed " +
+            (if (BuildConfig.LOCATION_TRIGGER) "call, a place or a device" else "call or a Bluetooth device") +
+            " — and what it should do: switch sound mode, show a reminder, call your smart home " +
+            "or send a text. Set it up once, and it just runs."
     )
     Spacer(Modifier.height(16.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -384,8 +387,8 @@ private fun TriggersPage(index: Int) {
     }
     Spacer(Modifier.height(14.dp))
     Body(
-        "And not just texts: a macro can also switch your sound mode or Do Not Disturb, show a " +
-            "reminder, or call a web address for your smart home."
+        "Every trigger can run any action: switch sound mode or Do Not Disturb, show a reminder, " +
+            "call a web address for your smart home, or send a text."
     )
 }
 
@@ -558,7 +561,9 @@ private fun InfoCard(title: String, text: String) {
 @Composable
 private fun DonePage(active: Boolean, smsOk: Boolean, permsOk: Boolean, aiState: String) {
     val lines = listOf(
-        (if (smsOk) "✓" else "!") + " sms access ......... " + if (smsOk) "granted" else "missing",
+        // SMS access is asked for when the first macro that uses texts is saved, so "not yet" is
+        // the normal state here, not a fault.
+        (if (smsOk) "✓" else "·") + " sms access ......... " + if (smsOk) "granted" else "asked when needed",
         (if (permsOk) "✓" else "·") + " background ......... " + if (permsOk) "reliable" else "partial",
         (if (aiState == "skipped") "·" else "✓") + " gemini ............. " + aiState,
         // The trial, said up front: free for 30 days, then a one-time purchase.

@@ -14,12 +14,17 @@
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 
-    <!-- Missed-call auto-reply: call state to detect the ring, call log so Android delivers the
+    <!-- Missed-call trigger: call state to detect the ring, call log so Android delivers the
          caller's number (redacted without it on API 28+). -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Bluetooth trigger: on Android 12+ the connect/disconnect broadcasts (and the device's
+         address) are only delivered with the user's "Nearby devices" grant. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
 
 
     <application
@@ -63,6 +68,16 @@
         <receiver android:name=".scheduler.CallStateReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.PHONE_STATE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Bluetooth trigger. ACL_CONNECTED / ACL_DISCONNECTED are protected system broadcasts on
+             the implicit-broadcast exception list, so a manifest receiver gets them without a
+             foreground service. -->
+        <receiver android:name=".scheduler.BluetoothTriggerReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+                <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
             </intent-filter>
         </receiver>
 

@@ -79,6 +79,10 @@ fun MacroListScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
+    // Phone setup lists the SMS step only while some macro sends or reacts to texts.
+    LaunchedEffect(macros) {
+        com.vibeactions.util.SmsAccess.setUsed(context, macros.any { com.vibeactions.util.SmsAccess.needs(it) })
+    }
 
     var rows by remember { mutableStateOf(vmRows) }
     var draggedKey by remember { mutableStateOf<String?>(null) }

@@ -182,12 +182,50 @@ class EditorStateToMacroTest {
         assertEquals(false, m.aiReplyEnabled)
     }
 
-    @Test fun `reply triggers always send SMS whatever action was picked`() {
+    @Test fun `an incoming text or a missed call can run any action`() {
+        // "Text me RING and my phone un-mutes": an SMS trigger driving the sound mode.
+        val ring = EditorState(
+            name = "Find my phone", triggerType = TriggerType.INCOMING, matchKeyword = "RING",
+            message = "", aiReplyEnabled = true,
+            actionType = com.vibeactions.domain.model.ActionType.SOUND,
+            soundMode = com.vibeactions.domain.model.SoundMode.NORMAL
+        )
+        assertTrue(ring.canSave)
+        val m = ring.toMacro("id")
+        assertEquals(com.vibeactions.domain.model.ActionType.SOUND, m.actionType)
+        assertEquals("RING", m.matchKeyword)
+        assertTrue(m.recipients.isEmpty())
+        // AI writes replies; there is no reply to write for a sound-mode action.
+        assertEquals(false, m.aiReplyEnabled)
+
+        val missed = EditorState(
+            name = "Call me back", triggerType = TriggerType.MISSED_CALL, message = "Call them back",
+            actionType = com.vibeactions.domain.model.ActionType.REMINDER
+        )
+        assertTrue(missed.canSave)
+        assertEquals(com.vibeactions.domain.model.ActionType.REMINDER, missed.toMacro("id").actionType)
+    }
+
+    @Test fun `a reply trigger with the SMS action still answers the other party`() {
         val state = EditorState(
             name = "Away", triggerType = TriggerType.INCOMING, message = "Back Monday",
-            actionType = com.vibeactions.domain.model.ActionType.WEBHOOK
+            recipients = listOf("+4512345678")
         )
-        assertEquals(com.vibeactions.domain.model.ActionType.SMS, state.toMacro("id").actionType)
+        assertTrue(state.canSave)
+        val m = state.toMacro("id")
+        assertEquals(com.vibeactions.domain.model.ActionType.SMS, m.actionType)
+        assertTrue(m.recipients.isEmpty())
+    }
+
+    @Test fun `SMS access is needed only by macros that send or react to texts`() {
+        val sound = EditorState(
+            name = "Night", triggerType = TriggerType.SCHEDULED,
+            actionType = com.vibeactions.domain.model.ActionType.SOUND
+        )
+        assertEquals(false, sound.needsSmsAccess)
+        assertEquals(false, sound.copy(triggerType = TriggerType.MISSED_CALL).needsSmsAccess)
+        assertTrue(sound.copy(triggerType = TriggerType.INCOMING).needsSmsAccess)
+        assertTrue(sound.copy(actionType = com.vibeactions.domain.model.ActionType.SMS).needsSmsAccess)
     }
 
     @Test fun `webhook needs an http(s) url, reminder needs text`() {

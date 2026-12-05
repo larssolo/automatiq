@@ -3,7 +3,8 @@ package com.vibeactions.domain.model
 enum class TriggerType { SCHEDULED, MANUAL, INCOMING, LOCATION, CHARGING, BLUETOOTH, WIFI, MISSED_CALL }
 enum class MacroStatus { SUCCESS, FAILED, PENDING }
 enum class AiSendMode { APPROVE, AUTO }
-/** What a macro does when it fires. Reply triggers (auto-reply, missed call) always send SMS. */
+/** What a macro does when it fires. Every trigger can run every action; with the incoming-SMS and
+ *  missed-call triggers the SMS action replies to the sender or caller. */
 enum class ActionType { SMS, SOUND, REMINDER, WEBHOOK }
 /** SOUND action target: ringer mode, or Do Not Disturb on/off. */
 enum class SoundMode { NORMAL, VIBRATE, SILENT, DND_ON, DND_OFF }

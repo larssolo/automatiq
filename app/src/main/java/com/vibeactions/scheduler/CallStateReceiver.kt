@@ -64,8 +64,17 @@ class CallStateReceiver : BroadcastReceiver() {
             val pending = goAsync()
             try {
                 DeferredReplyWorker.enqueue(context, DeferredReplyWorker.KIND_CALL, missed, body = "")
-            } finally {
+            } catch (e: Exception) {
                 pending.finish()
+                return
+            }
+            // Only the text back waits for the quiet window; other actions run now.
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    router.handleMissedCall(missed, ReplyScope.ACTIONS)
+                } finally {
+                    pending.finish()
+                }
             }
             return
         }

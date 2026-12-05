@@ -67,9 +67,9 @@ class MacroFirer @Inject constructor(
             if (enforceOncePerDay && !macroRepo.tryClaimScheduledFire(macro.id, now, startOfDayMillis(now))) return null
             return blockedByTrial(macro, now)
         }
-        // Sound / reminder / webhook macros don't send SMS: run the action instead. Reply triggers
-        // always answer by SMS, so they never take this path.
-        if (macro.actionType != ActionType.SMS && overrideRecipient == null) {
+        // Sound / reminder / webhook macros don't send SMS: run the action instead. That holds for
+        // every trigger, so an incoming text or a missed call can run them too.
+        if (macro.actionType != ActionType.SMS) {
             if (enforceOncePerDay && !macroRepo.tryClaimScheduledFire(macro.id, now, startOfDayMillis(now))) return null
             return runAction(macro, now)
         }
