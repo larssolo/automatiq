@@ -284,11 +284,16 @@ class MacroEditorViewModel @Inject constructor(
         val isNew = s.id == null
         val id = s.id ?: UUID.randomUUID().toString()
         _state.value = _state.value.copy(id = id)
+        val before = baseline?.takeIf { !isNew }?.toMacro(id)
         viewModelScope.launch {
             var macro = s.toMacro(id)
             // A brand-new macro created after today's fire time missed nothing — consume today's
             // scheduled fire so the catch-up worker doesn't send it immediately on creation.
-            if (isNew && macro.triggerType == TriggerType.SCHEDULED) {
+            // A changed time or day pattern is decided the same way: still ahead today, it runs
+            // today, as the editor's "Next run" says; an old stamp from earlier today would
+            // otherwise skip it until tomorrow.
+            if ((isNew || (before != null && scheduleChanged(before, macro))) &&
+                macro.triggerType == TriggerType.SCHEDULED) {
                 macro = macro.copy(
                     lastScheduledFireAt = consumedFireStampForNewMacro(
                         macro.scheduledTime, macro.daysOfWeek, macro.weekInterval,
@@ -301,3 +306,11 @@ class MacroEditorViewModel @Inject constructor(
         }
     }
 }
+
+/** True when [after] fires at other times than [before]: a new time, days, interval or end. */
+internal fun scheduleChanged(before: Macro, after: Macro) =
+    before.triggerType != after.triggerType || before.scheduledTime != after.scheduledTime ||
+        before.daysOfWeek != after.daysOfWeek || before.weekInterval != after.weekInterval ||
+        before.anchorEpochDay != after.anchorEpochDay || before.repeatDaily != after.repeatDaily ||
+        before.validUntilEpochDay != after.validUntilEpochDay ||
+        before.randomDaysMin != after.randomDaysMin || before.randomDaysMax != after.randomDaysMax
