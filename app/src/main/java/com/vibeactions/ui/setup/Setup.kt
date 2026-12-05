@@ -106,15 +106,6 @@ fun setupSteps(context: Context): List<SetupStep> {
 }
 
 private fun allSetupSteps(context: Context): List<SetupStep> = buildList {
-    val smsPerms = arrayOf(Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS)
-    add(
-        SetupStep(
-            "sms", Icons.Default.Sms, "Send & receive SMS",
-            "For your macros that send texts or react to incoming ones.",
-            "Tap \"Allow\"",
-            permissions = smsPerms
-        )
-    )
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         add(
             SetupStep(
@@ -147,24 +138,34 @@ private fun allSetupSteps(context: Context): List<SetupStep> = buildList {
             }
         )
     )
-    if (isXiaomi()) {
-        add(
-            SetupStep(
-                "xiaomi_autostart", Icons.Default.RocketLaunch, "Xiaomi: Autostart",
-                "Xiaomi stops apps that aren't allowed to start by themselves.",
-                "Find TextFox and switch it on, then go back",
-                check = { xiaomiAutostartEnabled(it) },
-                confirmQuestion = "Did you switch TextFox on under Autostart?",
-                intent = {
-                    Intent().setComponent(
-                        ComponentName(
-                            "com.miui.securitycenter",
-                            "com.miui.permcenter.autostart.AutoStartManagementActivity"
-                        )
+    if (isXiaomi()) add(
+        SetupStep(
+            "xiaomi_autostart", Icons.Default.RocketLaunch, "Xiaomi: Autostart",
+            "Xiaomi stops apps that aren't allowed to start by themselves.",
+            "Find TextFox and switch it on, then go back",
+            check = { xiaomiAutostartEnabled(it) },
+            confirmQuestion = "Did you switch TextFox on under Autostart?",
+            intent = {
+                Intent().setComponent(
+                    ComponentName(
+                        "com.miui.securitycenter",
+                        "com.miui.permcenter.autostart.AutoStartManagementActivity"
                     )
-                }
-            )
+                )
+            }
         )
+    )
+    // The SMS steps come last: they're only there for text macros (see setupSteps), after the
+    // general steps every macro needs.
+    add(
+        SetupStep(
+            "sms", Icons.Default.Sms, "Send & receive SMS",
+            "For your macros that send texts or react to incoming ones.",
+            "Tap \"Allow\"",
+            permissions = arrayOf(Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS)
+        )
+    )
+    if (isXiaomi()) {
         add(
             SetupStep(
                 "xiaomi_perms", Icons.Default.Security, "Xiaomi: Extra permissions",

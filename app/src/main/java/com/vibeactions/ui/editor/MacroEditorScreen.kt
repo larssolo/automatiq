@@ -777,10 +777,15 @@ fun MacroEditorScreen(
                 if (s.triggerType == TriggerType.BLUETOOTH) {
                     var btMenu by remember { mutableStateOf(false) }
                     var bonded by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+                    // Android lists no paired devices while Bluetooth is off; say so in the menu.
+                    var btOff by remember { mutableStateOf(false) }
                     fun loadBonded() {
+                        val adapter = runCatching {
+                            ctx.getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter
+                        }.getOrNull()
+                        btOff = runCatching { adapter?.isEnabled != true }.getOrDefault(false)
                         bonded = runCatching {
-                            val mgr = ctx.getSystemService(android.bluetooth.BluetoothManager::class.java)
-                            mgr?.adapter?.bondedDevices
+                            adapter?.bondedDevices
                                 ?.map { (it.name ?: it.address) to it.address } ?: emptyList()
                         }.getOrDefault(emptyList())
                         btMenu = true
@@ -814,6 +819,11 @@ fun MacroEditorScreen(
                                     vm.update { it.copy(triggerTarget = "", triggerTargetLabel = "") }
                                     btMenu = false
                                 }
+                            )
+                            if (btOff) DropdownMenuItem(
+                                text = { Text("Bluetooth is off — turn it on to see your paired devices") },
+                                onClick = {},
+                                enabled = false
                             )
                             bonded.forEach { (name, address) ->
                                 DropdownMenuItem(
