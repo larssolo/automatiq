@@ -20,9 +20,6 @@ final class TextFoxUITests: XCTestCase {
         if allow.waitForExistence(timeout: 3) { allow.tap() }
     }
 
-    /// iOS 27 shows Send automatically as three steps (get, switch on, test).
-    private var supportsThreeSteps: Bool { ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 }
-
     private func shot(_ name: String) {
         let png = XCUIScreen.main.screenshot().pngRepresentation
         let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
@@ -159,24 +156,133 @@ final class TextFoxUITests: XCTestCase {
         app.buttons["Settings"].tap()
         XCTAssertTrue(app.staticTexts["Quiet hours"].waitForExistence(timeout: 2))
         shot("31-settings")
-        // Send automatically: the set-up steps (iOS 27: one shortcut; older: plus one automation per time).
-        // (Get opens the shared iCloud link, which leaves the app, so it's only checked here.)
-        let setup = app.buttons.matching(NSPredicate(format: "identifier == 'getSend' OR label == 'Get'")).firstMatch
-        XCTAssertTrue(setup.waitForExistence(timeout: 3))
-        if supportsThreeSteps { XCTAssertTrue(app.staticTexts["Switch it on"].exists) }
-        shot("32-shortcut-steps")
-        // It sits low on the screen, behind the tab bar; scroll it up in small steps (a full swipe
-        // can carry it past the top).
-        let more = app.buttons["Auto-replies, charging, Wi-Fi and Bluetooth"]
-        for _ in 0..<6 where !(more.isHittable && more.frame.minY > 120 && more.frame.maxY < app.frame.height - 140) {
+        // Send automatically: the summary, then the list of the five shortcuts.
+        let open = app.buttons["autoSetupOpen"]
+        XCTAssertTrue(open.waitForExistence(timeout: 3))
+        XCTAssertTrue(open.label.contains("0 of 5 working"), open.label)
+        for _ in 0..<4 where !(open.isHittable && open.frame.maxY < app.frame.height - 140) {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
             sleep(1)
         }
-        more.tap()
-        XCTAssertTrue(app.staticTexts["Auto-reply"].waitForExistence(timeout: 3))
-        shot("33-shortcuts-guide")
+        open.tap()
+        for kind in ["send", "autoReply", "charger", "wifi", "bluetooth"] {
+            XCTAssertTrue(app.buttons["auto-\(kind)"].waitForExistence(timeout: 3), kind)
+        }
+        shot("32-auto-setup")
         app.buttons["Done"].tap()
+    }
+
+    /// One shortcut's steps, one at a time. "Run it once" really goes to Shortcuts and back: in a
+    /// simulator without the shortcut, Shortcuts answers "not found" and the steps go back to Get.
+    func testAutomaticSendingSteps() {
+        app.terminate()
+        app.launchArguments = ["-resetData", "YES", "-paywall", "NO", "-skipIntro", "YES", "-open", "textfox://settings"]
+        app.launch()
+        let open = app.buttons["autoSetupOpen"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+        app.buttons["auto-charger"].tap()
+        XCTAssertTrue(app.staticTexts["Get the shortcut"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["autoGet"].exists)
+        shot("34-auto-get")
+        app.buttons["I already have it"].tap()
+        XCTAssertTrue(app.staticTexts["Allow it once"].waitForExistence(timeout: 3))
+        shot("35-auto-allow")
+        app.buttons["autoAllow"].tap()
+        // Shortcuts runs it (or says it isn't there) and sends us back.
+        let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
+        for label in ["Always Allow", "Allow"] where shortcuts.buttons[label].waitForExistence(timeout: 4) {
+            shortcuts.buttons[label].tap(); break
+        }
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+        let note = app.staticTexts["autoNote"]
+        XCTAssertTrue(note.waitForExistence(timeout: 10))
+        if note.label.contains("isn't in Shortcuts") {
+            XCTAssertTrue(app.staticTexts["Get the shortcut"].waitForExistence(timeout: 3))
+        } else {
+            XCTAssertTrue(note.label.hasPrefix("Allowed"), note.label)
+            XCTAssertTrue(app.staticTexts["Switch on its automation"].waitForExistence(timeout: 3))
+        }
+        shot("36-auto-after-run")
+    }
+
+    /// The setup run with the real shared TextFox Charger shortcut: added from its iCloud link, run
+    /// once from the steps, allowed, and back. Needs the network; runs only with TEST_RUNNER_SHORTCUT_E2E=1.
+    func testSetupRunWithTheSharedShortcut() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SHORTCUT_E2E"] != nil, "Set TEST_RUNNER_SHORTCUT_E2E=1")
+        let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
+        // SHORTCUT_E2E=run: the shortcut is already in the simulator's Shortcuts.
+        if ProcessInfo.processInfo.environment["SHORTCUT_E2E"] != "run" {
+            XCUIDevice.shared.system.open(URL(string: "https://www.icloud.com/shortcuts/cc5a2c14a59a47328dc61c4569930419")!)
+            let add = shortcuts.buttons["Add Shortcut"]
+            if add.waitForExistence(timeout: 20) { add.tap(); sleep(2) }
+        }
+        app.terminate()
+        app.launchArguments = ["-resetData", "YES", "-paywall", "NO", "-skipIntro", "YES", "-open", "textfox://settings"]
+        app.launch()
+        XCTAssertTrue(app.buttons["autoSetupOpen"].waitForExistence(timeout: 5))
+        app.buttons["autoSetupOpen"].tap()
+        app.buttons["auto-charger"].tap()
+        app.buttons["I already have it"].tap()
+        app.buttons["autoAllow"].tap()
+        // iPhone asks once: Allow "TextFox Charger" to run actions from "TextFox"? (The question is
+        // drawn by Shortcuts or by the system, depending on the iOS version.)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let candidates = [shortcuts.buttons["Allow"], springboard.buttons["Allow"], shortcuts.alerts.buttons["Allow"], springboard.alerts.buttons["Allow"]]
+        var asked = false
+        for _ in 0..<20 where !asked {
+            if let allow = candidates.first(where: { $0.exists }) {
+                shot("37-shortcuts-asks")
+                allow.tap()
+                asked = true
+            } else { sleep(1) }
+        }
+        if !asked { print("NO ALLOW FOUND\n" + shortcuts.debugDescription + "\n" + springboard.debugDescription) }
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+        XCTAssertTrue(app.staticTexts["Switch on its automation"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["autoNote"].label.hasPrefix("Allowed"))
+        shot("38-auto-allowed")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["auto-charger"].label.contains("Allowed"), app.buttons["auto-charger"].label)
+        shot("39-auto-list-allowed")
+    }
+
+    /// Answering "Don't Allow" with the shared TextFox Bluetooth shortcut: Shortcuts comes back with an
+    /// error, and the steps say to tap Allow. Runs only with TEST_RUNNER_SHORTCUT_DENY=1.
+    func testSetupRunDenied() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SHORTCUT_DENY"] != nil, "Set TEST_RUNNER_SHORTCUT_DENY=1")
+        let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
+        if ProcessInfo.processInfo.environment["SHORTCUT_DENY"] != "run" {
+            XCUIDevice.shared.system.open(URL(string: "https://www.icloud.com/shortcuts/19a5eb9fc5674e5e920599b091ac37eb")!)
+            let add = shortcuts.buttons["Add Shortcut"]
+            if add.waitForExistence(timeout: 20) { add.tap(); sleep(2) }
+        }
+        app.terminate()
+        app.launchArguments = ["-resetData", "YES", "-paywall", "NO", "-skipIntro", "YES", "-open", "textfox://settings"]
+        app.launch()
+        XCTAssertTrue(app.buttons["autoSetupOpen"].waitForExistence(timeout: 5))
+        app.buttons["autoSetupOpen"].tap()
+        app.buttons["auto-bluetooth"].tap()
+        app.buttons["I already have it"].tap()
+        app.buttons["autoAllow"].tap()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let candidates = [shortcuts.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch,
+                          springboard.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch]
+        var deny: XCUIElement?
+        for _ in 0..<20 where deny == nil {
+            deny = candidates.first { $0.exists }
+            if deny == nil { sleep(1) }
+        }
+        if deny == nil { print("NO DENY FOUND\n" + springboard.debugDescription) }
+        XCTAssertNotNil(deny)
+        deny?.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+        let note = app.staticTexts["autoNote"]
+        XCTAssertTrue(note.waitForExistence(timeout: 10))
+        print("DENIED NOTE: \(note.label)")
+        XCTAssertTrue(app.staticTexts["Allow it once"].exists)
+        shot("40-auto-denied")
     }
 
     func testScheduledNotificationIsDelivered() {
@@ -273,21 +379,21 @@ final class TextFoxUITests: XCTestCase {
             }
         }
         app.buttons["Settings"].tap()
-        let get = app.buttons["getSend"]
-        scrollTo(get)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)))
-        sleep(1)
+        let open = app.buttons["autoSetupOpen"]
+        scrollTo(open)
         shot("s-settings-send")
-        let more = app.buttons["Auto-replies, charging, Wi-Fi and Bluetooth"]
-        scrollTo(more)
-        shot("s-settings-more")
-        more.tap()
-        XCTAssertTrue(app.staticTexts["Auto-reply"].waitForExistence(timeout: 3))
+        open.tap()
+        XCTAssertTrue(app.buttons["auto-charger"].waitForExistence(timeout: 3))
         sleep(1)
-        shot("s-guide-1")
-        app.swipeUp(); sleep(1)
-        shot("s-guide-2")
+        shot("s-auto-list")
+        app.buttons["auto-charger"].tap()
+        XCTAssertTrue(app.buttons["autoGet"].waitForExistence(timeout: 3))
+        sleep(1)
+        shot("s-auto-get")
+        app.buttons["I already have it"].tap()
+        sleep(1)
+        shot("s-auto-allow")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["Done"].tap()
         sleep(1)
         app.terminate()
@@ -297,7 +403,7 @@ final class TextFoxUITests: XCTestCase {
         XCTAssertTrue(charging.waitForExistence(timeout: 5))
         charging.tap()
         sleep(1)
-        scrollTo(app.descendants(matching: .any)["stateTarget"].exists ? app.buttons["Get the shortcut"] : app.buttons["Get the shortcut"])
+        scrollTo(app.buttons["autoLine-charger"])
         shot("s-editor-charging")
         app.terminate()
         app.launchArguments = ["-paywall", "NO", "-skipIntro", "YES", "-open", "textfox://test-open/Running late"]
@@ -367,8 +473,8 @@ final class TextFoxUITests: XCTestCase {
         app.terminate()
         app.launchArguments = ["-paywall", "NO", "-skipIntro", "YES", "-open", "textfox://settings"]
         app.launch()
-        XCTAssertTrue(app.buttons["Auto-replies, charging, Wi-Fi and Bluetooth"].waitForExistence(timeout: 5))
-        app.buttons["Auto-replies, charging, Wi-Fi and Bluetooth"].tap()
+        XCTAssertTrue(app.buttons["autoSetupOpen"].waitForExistence(timeout: 5))
+        app.buttons["autoSetupOpen"].tap()
         sleep(1)
         shot("5-shortcuts")
     }

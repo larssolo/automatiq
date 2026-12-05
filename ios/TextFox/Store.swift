@@ -47,6 +47,9 @@ struct AppSettings: Codable, Hashable {
     var stateSeen: [String: [String]] = [:]
     /// When each of those shortcuts last ran (seconds), to show that it's set up.
     var stateRunAt: [String: Double] = [:]
+    /// Settings → Send automatically: what each shared shortcut's runs have proved, and the setup
+    /// run or live test the setup screen has open.
+    var autoSetup = AutoSetup()
 
     init() {}
 
@@ -67,6 +70,10 @@ struct AppSettings: Codable, Hashable {
         autoTestPassedAt = try c.decodeIfPresent(Double.self, forKey: .autoTestPassedAt)
         stateSeen = try c.decodeIfPresent([String: [String]].self, forKey: .stateSeen) ?? [:]
         stateRunAt = try c.decodeIfPresent([String: Double].self, forKey: .stateRunAt) ?? [:]
+        let tested = autoTestPassedAt.flatMap { passed in (autoTestAt ?? 0) <= passed ? passed : nil }
+        let sendWorked = ([notificationAutomationAt, tested] + automatedTimes.values.map { Optional($0) }).compactMap { $0 }.max()
+        autoSetup = try c.decodeIfPresent(AutoSetup.self, forKey: .autoSetup)
+            ?? .legacy(sendWorkingAt: sendWorked, sendRanAt: lastAutomationRunAt, stateRunAt: stateRunAt)
     }
 
     /// Shortcuts has sent at least once, by either kind of automation.

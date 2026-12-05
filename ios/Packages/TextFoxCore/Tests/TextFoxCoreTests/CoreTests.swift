@@ -498,3 +498,123 @@ func at(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int = 0) -> Date {
         #expect(macrosFiring([off], trigger: .bluetooth, change: StateChange(was: [], now: ["Car Audio"])).isEmpty)
     }
 }
+
+@Suite struct AutoSetupTests {
+    @Test func nothingSeenIsNotSetUp() {
+        let s = AutoSetup()
+        for kind in AutoKind.allCases { #expect(s.status(kind) == .notSetUp) }
+    }
+
+    @Test func setupRunSendsNothingAndOnlyAllows() {
+        var s = AutoSetup()
+        s.startPing(.charger, at: 1000)
+        #expect(s.pinging(.charger, at: 1010))
+        // The setup run is never proof that the automation is on, even when something changed.
+        let mode = s.run(.charger, at: 1010, automatic: true)
+        #expect(mode == .setup)
+        #expect(!mode.sends)
+        #expect(s.status(.charger) == .allowed)
+        #expect(!s.pinging(.charger, at: 1011))
+        // Used once: the next run is a real one again.
+        #expect(s.run(.charger, at: 1020, automatic: false) == .real)
+    }
+
+    @Test func setupRunOnlyCountsWhileItIsFresh() {
+        var s = AutoSetup()
+        s.startPing(.wifi, at: 1000)
+        #expect(s.run(.wifi, at: 1000 + autoPingLifetime + 1, automatic: false) == .real)
+        s.startPing(.wifi, at: 2000)
+        s.cancelPing(.wifi)
+        #expect(s.run(.wifi, at: 2001, automatic: false) == .real)
+    }
+
+    @Test func aPingOnlyCoversItsOwnShortcut() {
+        var s = AutoSetup()
+        s.startPing(.wifi, at: 1000)
+        #expect(s.run(.charger, at: 1001, automatic: true) == .real)
+        #expect(s.run(.wifi, at: 1002, automatic: false) == .setup)
+    }
+
+    @Test func testRunsSendNothingAndProveTheAutomation() {
+        var s = AutoSetup()
+        _ = s.run(.charger, at: 900, automatic: false)
+        s.startTest(.charger, at: 1000)
+        #expect(s.testing(.charger, at: 1001))
+        // A manual run during the test sends nothing and proves nothing.
+        #expect(s.run(.charger, at: 1005, automatic: false) == .test)
+        #expect(!s.testPassed(.charger))
+        #expect(s.status(.charger) == .allowed)
+        // The automation starting it: proof, and still nothing sent.
+        let mode = s.run(.charger, at: 1030, automatic: true)
+        #expect(mode == .test && !mode.sends)
+        #expect(s.testPassed(.charger))
+        #expect(s.status(.charger) == .working(last: Date(timeIntervalSince1970: 1030)))
+        // A short grace covers the second half ("off and on"), then real runs send again.
+        #expect(s.run(.charger, at: 1030 + autoTestGrace - 1, automatic: true) == .test)
+        #expect(!s.testing(.charger, at: 1030 + autoTestGrace))
+        #expect(s.run(.charger, at: 1030 + autoTestGrace + 1, automatic: true) == .real)
+    }
+
+    @Test func aTestRunsOutAndClosingEndsIt() {
+        var s = AutoSetup()
+        s.startTest(.bluetooth, at: 1000)
+        #expect(!s.testing(.bluetooth, at: 1000 + autoTestLength))
+        #expect(s.run(.bluetooth, at: 1000 + autoTestLength, automatic: true) == .real)
+        s.startTest(.wifi, at: 2000)
+        s.endTest(.wifi, at: 2010)
+        #expect(!s.testing(.wifi, at: 2011))
+        #expect(s.run(.wifi, at: 2011, automatic: true) == .real)
+    }
+
+    @Test func closingAfterAPassKeepsTheGrace() {
+        var s = AutoSetup()
+        s.startTest(.wifi, at: 1000)
+        _ = s.run(.wifi, at: 1010, automatic: true)
+        s.endTest(.wifi, at: 1012)
+        #expect(s.run(.wifi, at: 1020, automatic: true) == .test)
+    }
+
+    @Test func realRunsByThemselvesMeanWorking() {
+        var s = AutoSetup()
+        #expect(s.run(.autoReply, at: 1000, automatic: false) == .real)
+        #expect(s.status(.autoReply) == .allowed)
+        #expect(s.run(.autoReply, at: 2000, automatic: true) == .real)
+        #expect(s.status(.autoReply) == .working(last: Date(timeIntervalSince1970: 2000)))
+        // A later manual run doesn't undo it; a missed send does.
+        _ = s.run(.autoReply, at: 3000, automatic: false)
+        #expect(s.status(.autoReply).isWorking)
+        s.lost(.autoReply)
+        #expect(s.status(.autoReply) == .allowed)
+    }
+
+    @Test func olderSettingsKeepWhatTheyProved() {
+        let s = AutoSetup.legacy(sendWorkingAt: 500, sendRanAt: 700, stateRunAt: ["wifi": 600])
+        #expect(s.status(.send) == .working(last: Date(timeIntervalSince1970: 500)))
+        #expect(s.status(.wifi) == .allowed)
+        #expect(s.status(.charger) == .notSetUp)
+    }
+
+    @Test func kindsFollowTheTrigger() {
+        #expect(AutoKind(trigger: .scheduled) == .send)
+        #expect(AutoKind(trigger: .location) == .send)
+        #expect(AutoKind(trigger: .location, notificationAutomation: false) == nil)
+        #expect(AutoKind(trigger: .incoming) == .autoReply)
+        #expect(AutoKind(trigger: .charging) == .charger)
+        #expect(AutoKind(trigger: .manual) == nil)
+        var reminder = Macro(name: "Plug", triggerType: .charging, recipients: [], messageBody: "")
+        reminder.actionType = .reminder
+        #expect(AutoKind.charger.needed(by: reminder))
+        let noOne = Macro(name: "Morning", triggerType: .scheduled, recipients: [], messageBody: "Hi")
+        #expect(!AutoKind.send.needed(by: noOne))
+        #expect(AutoKind.wifi.shortcutName == "TextFox Wi-Fi")
+        #expect(AutoKind.autoReply.shortcutName == "TextFox Auto-Reply")
+    }
+
+    @Test func lastRunReadsNaturally() {
+        let now = at(2026, 12, 4, 12)
+        #expect(formatLastRun(at(2026, 12, 4, 9), now: now, timeZone: cph) == "today 09:00")
+        #expect(formatLastRun(at(2026, 12, 3, 21, 14), now: now, timeZone: cph) == "yesterday 21:14")
+        #expect(formatLastRun(at(2026, 12, 1, 8), now: now, timeZone: cph) == "Tue 08:00")
+        #expect(formatLastRun(at(2026, 11, 20, 8), now: now, timeZone: cph) == "20 Nov")
+    }
+}

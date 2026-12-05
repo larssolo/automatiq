@@ -40,8 +40,10 @@ final class AppState {
     var showPasteSaver = false
     /// The open macro editor, if any (set by the list, the + button and textfox:// links).
     var editor: EditorTarget?
-    /// Settings → Send automatically opens its set-up (from the editor's nudge after saving a text).
-    var automationSetup = false
+    /// The Send automatically screen (the list of shortcuts, or one shortcut's steps), if open.
+    var autoSetupScreen: AutoSetupScreen?
+    /// How Shortcuts came back from the setup screen's own run of a shortcut.
+    var setupReply: SetupReply?
     /// The open waiting-text card (from the Ready to send list or a tap on a send notification).
     var waiting: LogEntry?
 
@@ -115,6 +117,13 @@ final class AppState {
                                        fireId: PlannedFire(macroId: m.id, at: at).id, macroId: m.id, at: at))
             }
         #endif
+        case "setup":
+            // Shortcuts coming back from the setup screen's run (x-success, x-error or x-cancel).
+            // The run is over either way: a setup flag it didn't use mustn't catch a later real run.
+            if let reply = SetupReply(url: url) {
+                store.settings.autoSetup.cancelPing(reply.kind)
+                setupReply = reply
+            }
         case "run":
             // From the widget: run the macro (for SMS this opens the filled-in message).
             if let m = store.macro(id: rest) { tab = .macros; run(m) }
