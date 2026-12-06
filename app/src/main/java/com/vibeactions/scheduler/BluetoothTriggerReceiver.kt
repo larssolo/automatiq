@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.IntentCompat
-import com.vibeactions.BuildConfig
 import com.vibeactions.data.repository.MacroRepository
 import com.vibeactions.domain.model.TriggerType
 import com.vibeactions.util.stateTriggerMatches
@@ -22,8 +21,9 @@ import javax.inject.Inject
  * arrive once the user has granted "Nearby devices" (BLUETOOTH_CONNECT), which the editor asks for
  * when a device is chosen.
  *
- * The "full" build already watches Bluetooth in [TriggerMonitorService] together with charging and
- * Wi-Fi, so this receiver stands down there to avoid firing a macro twice.
+ * This receiver is the only Bluetooth path in both builds. [TriggerMonitorService] (full build) can't
+ * do it: ACL broadcasts are sent by the Bluetooth app (uid 1002), not the system, so Android doesn't
+ * deliver them to its RECEIVER_NOT_EXPORTED runtime receivers.
  */
 @AndroidEntryPoint
 class BluetoothTriggerReceiver : BroadcastReceiver() {
@@ -31,7 +31,6 @@ class BluetoothTriggerReceiver : BroadcastReceiver() {
     @Inject lateinit var firer: MacroFirer
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (BuildConfig.DEVICE_TRIGGERS) return
         val connected = when (intent.action) {
             BluetoothDevice.ACTION_ACL_CONNECTED -> true
             BluetoothDevice.ACTION_ACL_DISCONNECTED -> false

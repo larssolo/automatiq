@@ -11,7 +11,7 @@ import javax.inject.Singleton
 
 /**
  * Starts or stops [TriggerMonitorService] to match the current macros: the service (and its
- * foreground notification) exists only while at least one CHARGING/BLUETOOTH/WIFI macro is enabled.
+ * foreground notification) exists only while at least one CHARGING/WIFI macro is enabled.
  * Called after every macro change and on app start / boot, so the monitor is self-managing.
  */
 @Singleton

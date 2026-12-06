@@ -21,7 +21,7 @@ interface MacroDao {
     @Query("SELECT * FROM macros WHERE enabled = 1 AND trigger_type = :type")
     suspend fun getEnabledByTrigger(type: String): List<MacroEntity>
 
-    @Query("SELECT COUNT(*) FROM macros WHERE enabled = 1 AND trigger_type IN ('CHARGING', 'BLUETOOTH', 'WIFI')")
+    @Query("SELECT COUNT(*) FROM macros WHERE enabled = 1 AND trigger_type IN ('CHARGING', 'WIFI')")
     suspend fun countEnabledStateTriggers(): Int
 
     @Upsert

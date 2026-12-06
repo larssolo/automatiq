@@ -3,7 +3,6 @@ package com.vibeactions.scheduler
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -18,7 +17,6 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import androidx.core.content.IntentCompat
 import com.vibeactions.R
 import com.vibeactions.data.repository.MacroRepository
 import com.vibeactions.domain.model.TriggerType
@@ -32,10 +30,11 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Foreground service that watches device-state changes (power, Bluetooth, Wi-Fi) and fires matching
- * CHARGING/BLUETOOTH/WIFI macros. It only runs while at least one such macro is enabled (see
- * [TriggerMonitor]); users who don't use these triggers never see its notification. A foreground
- * service is required because these broadcasts aren't delivered to manifest receivers on API 26+.
+ * Foreground service that watches power and Wi-Fi changes and fires matching CHARGING/WIFI macros.
+ * It only runs while at least one such macro is enabled (see [TriggerMonitor]); users who don't use
+ * these triggers never see its notification. A foreground service is required because these
+ * broadcasts aren't delivered to manifest receivers on API 26+. Bluetooth is handled by
+ * [BluetoothTriggerReceiver] in both builds.
  */
 @AndroidEntryPoint
 class TriggerMonitorService : android.app.Service() {
@@ -51,21 +50,6 @@ class TriggerMonitorService : android.app.Service() {
             when (intent.action) {
                 Intent.ACTION_POWER_CONNECTED -> fireFor(TriggerType.CHARGING, connected = true, target = null)
                 Intent.ACTION_POWER_DISCONNECTED -> fireFor(TriggerType.CHARGING, connected = false, target = null)
-            }
-        }
-    }
-
-    private val bluetoothReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val device = IntentCompat.getParcelableExtra(
-                intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java
-            )
-            // Reading the address needs BLUETOOTH_CONNECT on API 31+; without it, only "any device"
-            // macros match (address comes back null/redacted).
-            val address = runCatching { device?.address }.getOrNull()
-            when (intent.action) {
-                BluetoothDevice.ACTION_ACL_CONNECTED -> fireFor(TriggerType.BLUETOOTH, connected = true, target = address)
-                BluetoothDevice.ACTION_ACL_DISCONNECTED -> fireFor(TriggerType.BLUETOOTH, connected = false, target = address)
             }
         }
     }
@@ -96,7 +80,6 @@ class TriggerMonitorService : android.app.Service() {
     override fun onDestroy() {
         if (receiversRegistered) {
             runCatching { unregisterReceiver(powerReceiver) }
-            runCatching { unregisterReceiver(bluetoothReceiver) }
             receiversRegistered = false
         }
         if (networkCallbackRegistered) {
@@ -115,13 +98,8 @@ class TriggerMonitorService : android.app.Service() {
             addAction(Intent.ACTION_POWER_CONNECTED)
             addAction(Intent.ACTION_POWER_DISCONNECTED)
         }
-        val btFilter = IntentFilter().apply {
-            addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
-            addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
-        }
         // System broadcasts → NOT_EXPORTED (required flag on API 34 for dynamic receivers).
         ContextCompat.registerReceiver(this, powerReceiver, powerFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
-        ContextCompat.registerReceiver(this, bluetoothReceiver, btFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
         receiversRegistered = true
 
         runCatching {
@@ -156,7 +134,7 @@ class TriggerMonitorService : android.app.Service() {
             val channel = NotificationChannel(
                 CHANNEL_ID, "Trigger monitoring", NotificationManager.IMPORTANCE_MIN
             ).apply {
-                description = "Runs while a charging/Bluetooth/Wi-Fi macro is active"
+                description = "Runs while a charging or Wi-Fi macro is active"
                 setShowBadge(false)
             }
             manager.createNotificationChannel(channel)
@@ -164,7 +142,7 @@ class TriggerMonitorService : android.app.Service() {
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_textfox)
             .setContentTitle("TextFox is watching for triggers")
-            .setContentText("Charging / Bluetooth / Wi-Fi macros")
+            .setContentText("Charging / Wi-Fi macros")
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .build()
