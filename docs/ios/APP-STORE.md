@@ -15,7 +15,7 @@ Appen er oprettet i App Store Connect under navnet **TextFox**. Apple ID'et er 6
 - De tre køb er oprettet med navn, beskrivelse, alle lande, pris, review-screenshot og note: `textfox_trial` til 0 USD, `textfox_unlock` til 6,99 USD og `textfox_unlock_earlybird` til 3,49 USD.
 
 **Mangler, og det skal Lars selv gøre (det er erklæringer eller kræver login):**
-1. ~~Xcode-login~~ Gjort. Build 2 af 1.0 blev sendt op den 3. december 2026. Build 1 blev afvist ved kontrollen, fordi appen var markeret som iPad-app med kun stående skærm; den er nu kun til iPhone.
+1. ~~Xcode-login~~ Gjort. Build 2 af 1.0 blev sendt op den 3. december 2026, og build 3 (med den guidede opsætning af automatisk afsendelse, rettelserne fra 5. december og Time Sensitive Notifications) den 6. december 2026. Build 1 blev afvist ved kontrollen, fordi appen var markeret som iPad-app med kun stående skærm; den er nu kun til iPhone.
 2. Business: opdater legal entity, underskriv **Paid Apps Agreement**, og udfyld bank og skat. Uden den viser StoreKit ingen køb, heller ikke i TestFlight og sandbox.
 3. Business: oplys trader-status til EU (DSA). Ellers bliver appen ikke vist i EU.
 4. App Information: Content Rights og Age Ratings.
