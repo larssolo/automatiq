@@ -7,7 +7,7 @@
 | `logo/textfox-icon.svg`, `logo/textfox-tile.svg` | Vector masters of the fox logo (full-bleed and rounded tile) | — |
 | `screenshots/01-autopilot.jpg` … `05-log.jpg` | Phone screenshots (in this order) | 1080×1920 |
 
-The screenshots (redone for 1.10.0, 5 Dec 2026) are real captures of the `play` release build on an Android 16 emulator (Pixel 7) with fictional macros and 555 numbers, framed with the captions from `docs/play-console.md` section 2: 01 the macro list (sound, reminder, webhook, text), 02 the five triggers, 03 Sound mode as the action, 04 the in-app call-log explanation, 05 the log. None of them has texting as the main message; the feature graphic follows the same copy.
+The screenshots (redone for 1.10.0, 5 Dec 2026) are real captures of the `play` release build on an Android 16 emulator (Pixel 7) with fictional macros and 555 numbers, framed with the captions from `docs/play-console.md` section 2: 01 the macro list with Night mode (sound) first, then reminder, webhook, Bluetooth and the call macros, 02 the five triggers, 03 Sound mode as the action, 04 the in-app call-log explanation, 05 the log. None of them has texting as the main message; the feature graphic follows the same copy.
 
 ## Videos (not in git — too large)
 
